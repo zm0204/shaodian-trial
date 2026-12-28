@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta name="robots" content="noindex,nofollow,noarchive">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-F+tNgL7Gq4xJtUBuWU41fkSxVTRAXq6D0QDniZgE3+g='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="少点一下出品的井井表格助手，支持跨文件查找、合并、拆分与比较。浏览器本机处理，无需安装。">
+<title>少点一下 · 井井表格助手</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box}
+:root{--ink:#142f2c;--teal:#05765f;--muted:#566d69;--line:#dbe6e3;--light:#e8f7f1;font:16px/1.6 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff}
+body,h1,h2,h3,p{margin:0}
+body{min-height:100vh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+.wrap{width:min(1160px,90%);margin-inline:auto}
+main{flex:1}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button{cursor:pointer;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:12px;font-weight:600;transition:background .18s,box-shadow .18s,transform .18s}
+button:hover{background:var(--light);color:var(--teal)}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #57c0a8;outline-offset:3px}
+.primary,.ghost{font-size:15px;padding:10px 18px}
+.primary{background:var(--teal);color:white}
+.primary:hover{background:#005946;color:#fff;box-shadow:0 6px 20px #075f4830;transform:translateY(-1px)}
+.ghost{background:white;box-shadow:inset 0 0 0 1px #ceded9}
+.big{font-size:17px;padding:14px 25px;border-radius:15px;min-height:56px}
+svg{width:1.25em;height:1.25em;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
+.sprite{position:absolute;width:0;height:0}
+.top,.bar,.row,.actions,nav,.eyebrow,.paperhead,.search,.chip,.done,.graph{display:flex;align-items:center;gap:12px}
+.top,.bar,.space,.graph{justify-content:space-between}
+.row,.actions{flex-wrap:wrap}
+header{border-bottom:1px solid #eff4f2;background:white}
+.top{height:80px}
+.brand{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;padding:0;letter-spacing:-1px;font-size:23px;font-weight:800}
+.brand:hover{background:none}
+.brand svg,.eyebrow svg,.paperhead svg{stroke:none;width:36px;height:36px}
+nav{font-size:15px;color:#3d5651}
+nav button{font-weight:500}
+.hero{background:linear-gradient(112deg,#f5faf8,#ecf8f4 70%,#f7fbf7);overflow:hidden}
+.scene{display:grid;grid-template-columns:46% 54%;align-items:center;padding:42px 0 48px}
+.eyebrow{font-size:23px;font-weight:700;gap:10px}
+.eyebrow span{color:var(--muted);font-size:16px;font-weight:500;padding-left:10px;border-left:1px solid #bfcec9;line-height:1.1}
+h1{font-size:clamp(42px,4.8vw,70px);line-height:1.23;letter-spacing:-.047em;margin:24px 0 18px;font-weight:750}
+em{font-style:normal;color:var(--teal)}
+.intro p{font-size:clamp(16px,1.32vw,19px);color:var(--muted);line-height:1.85;margin-bottom:30px}
+.trust{padding:0;font-size:14px;font-weight:500;color:#4c6a61}
+.intro .trust{margin-top:20px}
+#yearly{margin-top:14px}#yearly summary{color:var(--teal);font-size:14px}#yearly table{width:100%}
+#yearly .years{overflow:auto}
+ .example{background:white;min-width:0;padding:26px 32px 18px;border:1px solid #dcece7;border-radius:24px;box-shadow:0 14px 48px #194c4020}
+#people{display:flex;background:#f2f5f4;border-radius:11px;padding:3px}
+#people button{font-size:14px;font-weight:500;padding:5px 13px;border-radius:8px}
+#people button[aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 1px 5px #163f3326}
+.total{margin:16px 0 12px;color:var(--muted);font-size:15px}
+.total strong{display:block;font:700 clamp(28px,3vw,40px)/1.25 Arial;color:var(--ink);letter-spacing:-.035em}
+#chart>div{display:grid;grid-template-columns:auto minmax(0,1fr) 95px;align-items:center;gap:16px;font:15px/1.95 Arial;color:var(--muted)}
+#chart b{text-align:right;color:var(--ink);font-weight:500}
+progress{width:100%;height:10px;border:0;appearance:none;accent-color:var(--teal);border-radius:4px;background:#eff5f2}
+progress::-webkit-progress-bar{background:#eff5f2;border-radius:4px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#9adccc,#15957b);border-radius:4px}
+.example>button{color:var(--teal);font-size:15px;padding:8px 0;margin-top:8px}
+.scene{grid-template-columns:1fr 48%;gap:4%;padding:34px 0}
+.top{height:66px}
+.intro p.formats{margin:13px 0 0;font-size:14px}
+.intro .trust{margin:0}
+.tools{padding:30px 0 48px}
+.faq{padding:54px 0}
+h2{font-size:28px;letter-spacing:-.035em;line-height:1.35}
+#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:0}
+.tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:24px;border:1px solid #e1eae6;border-radius:22px;gap:7px;position:relative}
+.tile:hover{transform:translateY(-4px);background:white;box-shadow:0 10px 35px #113e3110}
+.tile svg:first-child{padding:11px;width:47px;height:47px;border-radius:14px;color:var(--teal);background:var(--light);margin-bottom:10px}
+.tile:nth-child(2) svg:first-child{color:#3969a4;background:#ebf2ff}
+.tile:nth-child(3) svg:first-child{color:#a55d1c;background:#fff1dc}
+.tile:nth-child(4) svg:first-child{color:#7562a8;background:#f2effe}
+.tile svg:last-child{position:absolute;right:22px;top:34px;color:#75948c}
+.tile b{font-size:20px}.tile span{color:var(--muted);font-size:15px;font-weight:400}
+.faq{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2fr;gap:20px}
+details{border-bottom:1px solid var(--line);padding:16px 0}details:first-child{padding-top:4px}
+summary{cursor:pointer;list-style:none;font-weight:600}summary::after{content:'＋';float:right;color:var(--teal)}details[open] summary::after{content:'−'}
+details p,dialog p{margin-top:12px;color:var(--muted)}
+footer{padding:22px 0;color:var(--muted);border-top:1px solid var(--line);font-size:14px}
+dialog{color:var(--ink);border:0;border-radius:24px;padding:32px;width:min(510px,94vw);max-height:85vh}
+dialog::backdrop{background:#102f2a55}
+dialog button{margin-top:22px}
+dialog h3{font-size:17px;margin-top:22px}
+dialog h3+p{margin-top:5px}
+#grid button{margin:0 0 14px 12px}
+#grid td button{margin:0;padding:5px 10px}
+#splitOptions{flex-basis:100%;min-width:0;padding:12px 0;border-block:1px solid var(--line)}
+#splitOptions summary{font-size:15px;color:var(--teal)}
+#splitOptions .minor{margin:6px 0 0}
+#splitOptions .row{gap:8px 18px;max-height:180px;overflow:auto;padding:4px}
+#splitOptions label{display:flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
+#splitOptions input{flex:none}
+#reviewTitle{overflow-wrap:anywhere}
+#metrics strong{max-width:100%}
+#yearly td{white-space:normal;overflow-wrap:anywhere}
+#yearly td:last-child{max-width:280px}
+#yearly th{overflow-wrap:anywhere;white-space:normal}
+#grid p{overflow-wrap:anywhere}
+@media(max-width:420px){dialog{padding:20px}dialog h2{font-size:21px}}
+body.active{background:#f5f8f7}
+#studio{padding:0 0 60px;max-width:1060px}
+#tabs{display:flex;gap:6px;padding:22px 0}
+#tabs button{color:var(--muted)}#tabs [aria-pressed=true]{background:#dcefe8;color:#00604f}
+.panel{background:white;padding:28px;border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 22px #204b3c04;margin-bottom:18px}
+#drop{text-align:center;padding:76px 16px;border:2px dashed #c4dcd2}
+#drop h1{font-size:32px;margin-top:0}
+#guide{color:var(--muted);margin:0 auto 26px}
+#sample{margin-left:8px}
+.minor,#scope,#pager{font-size:14px;color:var(--muted);margin-top:16px;overflow-wrap:anywhere}
+#studio h2{font-size:21px;overflow-wrap:anywhere}
+select,input:not([type=checkbox]){padding:10px 12px;border:1px solid #cbdcd6;border-radius:10px;background:white;font-size:15px;max-width:100%}
+input[type=checkbox]{accent-color:var(--teal);width:17px;height:17px;vertical-align:middle}
+#controls{margin-top:22px;border-top:1px solid var(--line);padding-top:22px}
+#controls input[type=search]{flex:1;min-width:155px}
+#controls select,#metrics select{max-width:min(250px,100%)}
+#controls label,#settings label{font-size:15px}
+#status:not(:empty){background:#fff2da;border-radius:12px;padding:14px 20px;margin:0 0 16px;overflow-wrap:anywhere}
+#settings{margin-top:20px;max-height:390px;overflow:auto}
+.sheet{padding:16px;background:#f5f9f7;border-radius:14px;margin-bottom:8px;overflow-wrap:anywhere}
+.sheet b{font-size:15px}.sheet .row{margin-top:10px}
+.mapping label{display:flex;flex-direction:column;width:170px;max-width:100%;color:var(--muted)}
+#grid{overflow:auto;margin:18px 0 8px;border:1px solid var(--line);border-radius:13px;max-height:57vh;min-height:65px}
+table{border-collapse:collapse;text-align:left;white-space:nowrap;min-width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:11px 14px;border-bottom:1px solid #eef2f1;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:#edf5f2;color:#3b5d54}tbody tr:hover{background:#f6faf9}
+#metrics{margin-top:16px;color:var(--teal);overflow-wrap:anywhere}
+#pager{margin:0}#grid p{padding:20px}
+.drag #studio{outline:3px dashed var(--teal);outline-offset:4px}
+@media(max-width:960px){
+.example{padding:18px}#people button{padding:5px 8px}.scene{gap:2%;grid-template-columns:48% 50%}
+#choices{grid-template-columns:repeat(2,1fr)}
+.big{padding:12px 18px;font-size:16px}.intro p br{display:none}
+.intro p{max-width:345px}#tabs{gap:2px}
+}
+@media(max-width:760px){
+.top{height:65px}.brand{font-size:19px;gap:5px}.brand svg{width:29px}
+nav{gap:4px}nav button{font-size:14px;padding:7px}nav .primary{font-size:14px;padding:8px 12px}
+nav [data-info=help]{display:none}
+.scene{display:block;padding:38px 0 6px}.intro{text-align:center}.intro .eyebrow,.intro .actions{justify-content:center}
+.eyebrow{font-size:20px}.eyebrow svg{width:30px;height:30px}
+h1{font-size:clamp(39px,10.8vw,58px);margin:19px 0 14px}.intro p{margin:0 auto 22px;max-width:96%;font-size:15px}.intro p br{display:block}
+.example{max-width:475px;margin:24px auto;padding:16px 18px 10px}.scene{padding-top:22px}.intro p.formats{margin:10px auto 0}
+h1 br{display:none}h1{font-size:clamp(24px,7.6vw,40px);margin:12px 0}
+.intro p{font-size:15px;line-height:1.65;margin-bottom:16px}
+.example .row{gap:6px;font-size:14px}#people button{font-size:13px;padding:5px 7px}
+.total{margin:10px 0}#chart>div{gap:9px;grid-template-columns:auto minmax(0,1fr) 83px;font-size:14px}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 0}
+#tabs button{padding:8px 0}.row,.actions{gap:7px}
+.sheet select,.sheet label,.sheet .row,.mapping label{max-width:100%;min-width:0}
+.mapping label{width:calc(50% - 5px)}
+#settings{max-height:245px}
+#controls{margin-top:12px;padding-top:12px}
+#work .actions{gap:4px}#work h2{font-size:18px}
+#yearly td,#yearly th{padding:7px 5px;font-size:13px}
+.tools,.faq{padding:32px 0}.faq{display:block}.faq h2{margin-bottom:20px}h2{font-size:23px}
+#choices{gap:10px;margin-top:18px}.tile{padding:16px;border-radius:17px}.tile svg:last-child{top:22px;right:12px;width:17px}
+.tile b{font-size:17px}.tile span{font-size:13px}.tile svg:first-child{width:39px;height:39px;padding:8px;margin-bottom:6px}
+#studio{padding-top:20px}#tabs button{flex:1;flex-direction:column;gap:4px;font-size:14px;padding:9px 1px}
+.panel{padding:16px}#drop{padding:45px 12px}#drop h1{font-size:25px}
+#work button{padding:9px 11px;font-size:14px}
+#controls>.primary{width:100%}#controls select{max-width:100%}
+#scope{margin-top:10px}footer{font-size:12px}footer button{padding:5px}
+}
+@media(max-width:365px){.big{font-size:14px;padding:9px 11px;min-height:45px}nav button svg,.tile svg:last-child{display:none}.brand{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+@media(max-width:365px){#tabs button{font-size:12px}#people button{padding:4px}nav button{padding:6px}.example{padding:12px}.tile{padding:12px}}
+body.drag main:not([hidden]){outline:3px dashed var(--teal);outline-offset:-4px}
+
+#landing .hero{background:radial-gradient(ellipse at 79% 58%,#164b3e,transparent 57%),#080f0e}
+#landing .intro,#landing .intro p,#landing .trust,#landing .eyebrow span{color:#e1eee9}
+#landing h1{color:#fff}#landing em{color:#87f8cf}
+#landing .primary{background:#87f8cf;color:#081512;border-radius:99px}
+#landing .intro p.formats{color:#b0c4bd}
+#landing .example{box-shadow:0 18px 60px #0004;border-radius:24px}
+#landing .scene{padding:clamp(44px,5vw,92px) 0}
+@media(max-width:760px){#landing .scene{padding:30px 0 12px}}
+@media(max-width:380px){.active nav [data-info=privacy]{display:none}}
+
+.inspectRow{cursor:pointer}
+#review{width:min(1420px,96vw);max-height:96dvh;padding:24px}
+#review button{margin:0}
+#reviewOptions{margin:16px 0;font-size:15px}
+#reviewOptions select{max-width:min(100%,355px)}
+#reviewOptions select:last-child{margin-left:auto}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:16px}
+#pair h3{font-size:17px}
+#pair p,#reviewNote{font-size:14px;overflow-wrap:anywhere;color:var(--muted);margin:4px 0 10px}
+#pair section{display:flex;flex-direction:column;min-width:0}
+.sheetScroll{margin-top:auto;position:relative;overflow:auto;height:52vh;border:1px solid var(--line);border-radius:12px}
+.sheetScroll td,.sheetScroll th{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:6em;max-width:20em}
+#pair.large table *:is(td,th){font-size:19px}
+#pair.larger table *:is(td,th){font-size:23px}
+.sheetScroll tr>:first-child{position:sticky;left:0;background:#f4f6f6;color:var(--muted);min-width:4em}
+.sheetScroll th:first-child{z-index:1}
+#pair .focused td{background:#ccf5e8;color:#045440;font-weight:bold}
+#pair .focused .changed{background:#ffe9b8;color:#64400c}
+@media(max-width:800px){
+#pair{grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:8px}
+#review{padding:14px}#review button{padding:7px;font-size:14px}
+#review h2{font-size:18px}#reviewOptions{margin:8px 0;gap:5px}
+#reviewOptions select{max-width:61%;padding:5px}
+.sheetScroll{height:22vh}#pair p{margin:0 0 4px}
+#pair h3{font-size:15px}#reviewNote{font-size:13px}
+}
+
+#pair th.renamed{background:#ffedbd;color:#64400c}
+.sheetScroll th{white-space:nowrap}
+.sheetScroll th:first-child{z-index:3}
+.trialInfo,.quickTry{display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;font-size:14px;color:#52636a;margin:6px 0 14px}
+.trialInfo button{font:inherit;padding:5px 0;color:#006c57;text-decoration:underline;text-underline-offset:4px;background:none;border:none;cursor:pointer}
+#studio .trialInfo{margin:0 0 12px}
+main:has(#intentTitle) .trialInfo{justify-content:center}
+main:has(#intentTitle) .trialInfo button{color:#315ed1}
+.pitch .purpose{margin-bottom:5%}
+.pitch .trialInfo,.quickTry{color:#bcd2cb;margin:7px 0 0}
+.quickTry{margin-top:22px;font-size:15px}
+.quickTry a,.pitch .trialInfo button{color:#92f8d4;text-decoration:underline;text-underline-offset:4px}
+.pitch .trialInfo button:hover,.quickTry a:hover{color:white}
+#trialFeedback{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:24px;border:0;border-radius:20px;color:#142f2c;background:white;font:15px/1.5 "Microsoft YaHei UI",sans-serif;text-align:left}
+#trialFeedback::backdrop{background:#041b1799}
+#trialFeedback .trialHeading{display:flex;align-items:center;justify-content:space-between}
+#trialFeedback h2{font-size:21px;margin:0}
+#trialFeedback p{padding:0;margin:8px 0;color:#495f5e;font-size:14px;line-height:1.55;text-wrap:initial}
+#trialNote{display:block;margin-top:12px;text-align:center;color:#006c57;text-decoration:underline;text-underline-offset:3px}
+#trialNote[hidden]{display:none}
+#trialFeedback label{display:block;font-weight:600;margin-top:12px}
+#trialFeedback select,#trialFeedback textarea{box-sizing:border-box;display:block;width:100%;max-width:none;margin-top:5px;padding:9px;border:1px solid #b7ccc5;border-radius:8px;background:white;color:inherit;font:inherit;font-weight:400}
+#trialFeedback textarea{resize:none;background:#f4f8f7;margin-top:12px}
+#trialFeedback button{margin:0;border:none;cursor:pointer;font-weight:600}
+#trialFeedback #trialClose{font:24px/36px Arial;width:36px;padding:0;border-radius:50%;background:#edf4f1;color:#142f2c}
+#trialFeedback #trialCopy{width:100%;color:white;background:#006c57;border-radius:10px;padding:11px}
+#trialFeedback #trialCopy:disabled{opacity:.5;cursor:default}
+#trialFeedback #trialState:empty{display:none}
+body:has(#trialFeedback[open]){overflow:hidden}
+@media(max-width:700px) and (orientation:portrait){
+  .pitch .trialInfo,.quickTry{justify-content:center;gap:4px 10px;font-size:13px}
+  .quickTry{margin-top:14px}
+  .art{width:min(94%,40svh)}
+}
+@media(max-width:520px){#trialFeedback{padding:16px}#trialFeedback label{margin-top:8px}}</style>
+</head>
+<body>
+<svg width="0" height="0" class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="brand" viewBox="0 0 38 38"><path fill="#087562" d="M5 4c0-2 2-3 4-2l25 14c2 1 2 4-1 5l-10 2-5 10c-1 2-4 2-5-1Z"/><path d="m24 5 2-4m5 9 4-2" fill="none" stroke="#e69750" stroke-width="3" stroke-linecap="round"/></symbol>
+<linearGradient id="jade" x2=".8" y2="1"><stop stop-color="#2bbca2"/><stop offset="1" stop-color="#00675d"/></linearGradient>
+<symbol id="appmark" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="16" fill="url(#jade)"/><g fill="none" stroke-width="5.5" stroke-linecap="round"><path d="M24 13L21 51M43 13L40 51" stroke="#a8f5dd"/><path d="M14 24H51M13 40H50" stroke="white"/></g></symbol>
+<symbol id="lookup" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></symbol>
+<symbol id="merge" viewBox="0 0 24 24"><path d="M5 3v4q0 3 4 5l3 2m7-11v4q0 3-4 5l-3 2v7m-4-4 4 4 4-4"/></symbol>
+<symbol id="split" viewBox="0 0 24 24"><path d="M12 21v-6c0-6-7-4-7-12M12 15c0-6 7-4 7-12M2 6l3-3 3 3m8 0 3-3 3 3"/></symbol>
+<symbol id="compare" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4M7 11v2m10-2v2"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5v5h5M8 12h8M8 16h8M12 12v4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</defs></svg>
+<header><div class="wrap top">
+<a class="brand" href="index.html" id="brandHome"><svg width="22" height="22"><use href="#brand"/></svg>少点一下</a>
+<nav><button data-info="privacy">数据安全</button><button data-info="help">常见问题</button><button class="ghost" id="home" hidden></button></nav>
+</div></header>
+<noscript>请将网页保存到电脑，用 Edge 或 Chrome 打开。聊天软件里的预览可能无法使用按钮。</noscript>
+<main id="landing">
+<section class="hero"><div class="wrap scene">
+<div class="intro">
+<div class="eyebrow"><svg width="22" height="22"><use href="#appmark"/></svg>井井 <span>试用期，价格未定</span></div>
+<h1>五年的工资表，<br><em>一次查清。</em></h1>
+<p>一次选多份 WPS 或 Excel 表，按姓名、工号查明细。<br>每笔都能找到原文件和行号。</p>
+<div class="actions"><button class="primary big" data-mode="lookup">选择表格 <svg width="22" height="22"><use href="#go"/></svg></button>
+<button class="trust" data-info="privacy"><svg width="22" height="22"><use href="#lock"/></svg>文件只在本机处理</button></div><p class="formats">可多选或拖入 .xlsx、.csv 文件，每份最多 8 MB</p>
+</div>
+<section class="example" aria-label="工资示例">
+<div class="row space"><b>五年工资示例</b><div id="people" aria-label="切换员工"></div></div>
+<div class="total"><span id="caption"></span><strong id="amount"></strong></div>
+<div id="chart"></div>
+<button data-demo="lookup">用示例试试 <svg width="22" height="22"><use href="#go"/></svg></button>
+</section></div></section>
+<section class="wrap tools"><div id="choices"></div></section>
+<section class="wrap faq" id="faq"><h2>常见问题</h2><div id="answers"></div></section>
+</main>
+<main class="wrap" id="studio" hidden>
+
+<div id="tabs"></div>
+<div class="trialInfo">试用期，价格未定 · 原件不变 <button data-feedback>试用反馈</button></div>
+<section id="drop" class="panel">
+<h1 id="title"></h1><p id="guide"></p>
+<button id="pick" class="primary big">选择表格</button>
+<button id="sample" class="ghost big">用示例试试</button>
+<p class="minor">支持 .xlsx、.csv，可多选或拖入 · 每份最多 8 MB</p>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="work" hidden>
+<section class="panel">
+<div class="row space"><h2 id="count"></h2><div class="actions"><button id="manage" class="ghost">检查工作表</button><button class="ghost" id="more">添加表格</button><button id="clear">清空</button></div></div>
+<div id="scope"></div>
+<div id="settings" hidden></div>
+<div id="controls" class="row"></div>
+</section>
+<section id="results" class="panel" hidden>
+<div class="row space"><h2 id="summary"></h2><div class="actions"><button class="ghost" id="inspect">前后对照</button><button class="primary" id="export"><svg width="22" height="22"><use href="#save"/></svg><span></span></button></div></div>
+<div id="metrics" class="row"></div>
+<div id="yearly"></div><div id="grid"></div>
+<div class="row space"><span id="pager"></span><div class="actions"><button id="previous">上一页</button><button id="next">下一页</button></div></div>
+<p class="minor" id="fine"></p>
+<div class="trialInfo">这次用得怎么样？<button data-feedback>说说使用感受</button></div>
+</section>
+</div>
+<input type="file" id="files" accept=".xlsx,.csv" multiple hidden>
+</main>
+<footer><div class="wrap row space"><span>少点一下 · 让重复的工作少一点</span><button data-feedback>试用反馈</button><button data-info="about">关于井井</button></div></footer>
+<dialog id="modal"><h2></h2><div id="detail"></div><button id="close" class="primary">知道了</button></dialog>
+<dialog id="review" aria-labelledby="reviewTitle">
+<div class="row space"><h2 id="reviewTitle">前后对照</h2><button id="endReview" class="ghost" autofocus>返回结果</button></div>
+<div class="row" id="reviewOptions"></div>
+<div id="pair"></div>
+<div class="row space"><span id="reviewNote"></span><div class="actions"><button id="prevHit">上一条</button><b id="hitNumber"></b><button id="nextHit">下一条</button></div></div>
+</dialog>
+<dialog id="trialFeedback" aria-labelledby="trialTitle">
+  <div class="trialHeading"><h2 id="trialTitle">这次试用怎么样？</h2><button id="trialClose" aria-label="关闭反馈">×</button></div>
+  <p>只生成一段留言，不会自动发送。请勿公开真实姓名、金额、文件或联系方式。</p>
+  <label>想做什么？<select id="trialTask">
+    <option value="home">了解少点一下</option>
+    <option value="lookup">井井 · 跨表查找</option><option value="merge">井井 · 合并明细</option>
+    <option value="split">井井 · 按列拆分</option><option value="compare">井井 · 两表核对</option>
+    <option value="space">齐齐 · 调整表格间距</option><option value="repeat">齐齐 · 重复表头</option>
+    <option value="tail">齐齐 · 缩小表后空行</option>
+  </select></label>
+  <label>进行到哪一步？<select id="trialStage">
+    <option value="">请选择使用情况</option><option>已完成，结果能用</option><option>只试了示例</option>
+    <option>没找到入口</option><option>选不了文件</option><option>文件打不开</option>
+    <option>不知道怎么设置</option><option>结果不符合预期</option><option>下载有困难</option>
+  </select></label>
+  <label>下个月还会用吗？<select id="trialReturn">
+    <option>还不确定</option><option>会用</option><option>不会用</option>
+  </select></label>
+  <label class="trialAsk"><input type="checkbox" id="trialPrice"> 我想了解价格</label>
+  <textarea id="trialText" rows="3" readonly aria-label="留言预览" placeholder="选择使用情况后，在这里预览留言"></textarea>
+  <p>复制后，回到小红书「少点一下」（小红书号 3855588246）的相关笔记下粘贴留言。</p>
+  <button id="trialCopy" disabled>复制留言</button>
+  <p id="trialState" role="status"></p>
+  <a id="trialNote" target="_blank" rel="noopener noreferrer" hidden>打开小红书笔记留言 ↗</a>
+</dialog>
+<!-- MIT License
+
+Copyright (c) 2023 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. -->
+<script>!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}(function(){var _e={};"use strict";var t=(typeof module!='undefined'&&typeof exports=='object'?function(_f){"use strict";var e,t=";var __w=require('worker_threads');__w.parentPort.on('message',function(m){onmessage({data:m})}),postMessage=function(m,t){__w.parentPort.postMessage(m,t)},close=process.exit;self=global";try{e=require("worker_threads").Worker}catch(e){}exports.default=e?function(r,n,o,a,s){var u=!1,i=new e(r+t,{eval:!0}).on("error",(function(e){return s(e,null)})).on("message",(function(e){return s(null,e)})).on("exit",(function(e){e&&!u&&s(Error("exited with code "+e),null)}));return i.postMessage(o,a),i.terminate=function(){return u=!0,e.prototype.terminate.call(i)},i}:function(e,t,r,n,o){setImmediate((function(){return o(Error("async operations unsupported - update to Node 12+ (or Node 10-11 with the --experimental-worker CLI flag)"),null)}));var a=function(){};return{terminate:a,postMessage:a}};return _f}:function(_f){"use strict";var e={};_f.default=function(r,t,s,a,n){var o=new Worker(e[t]||(e[t]=URL.createObjectURL(new Blob([r+';addEventListener("error",function(e){e=e.error;postMessage({$e$:[e.message,e.code,e.stack]})})'],{type:"text/javascript"}))));return o.onmessage=function(e){var r=e.data,t=r.$e$;if(t){var s=Error(t[0]);s.code=t[1],s.stack=t[2],n(s,null)}else n(null,r)},o.postMessage(s,a),o};return _f})({}),n=Uint8Array,r=Uint16Array,e=Int32Array,i=new n([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),o=new n([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),s=new n([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),a=function(t,n){for(var i=new r(31),o=0;o<31;++o)i[o]=n+=1<<t[o-1];var s=new e(i[30]);for(o=1;o<30;++o)for(var a=i[o];a<i[o+1];++a)s[a]=a-i[o]<<5|o;return{b:i,r:s}},u=a(i,2),h=u.b,f=u.r;h[28]=258,f[258]=28;for(var l=a(o,0),c=l.b,p=l.r,v=new r(32768),d=0;d<32768;++d){var g=(43690&d)>>1|(21845&d)<<1;v[d]=((65280&(g=(61680&(g=(52428&g)>>2|(13107&g)<<2))>>4|(3855&g)<<4))>>8|(255&g)<<8)>>1}var y=function(t,n,e){for(var i=t.length,o=0,s=new r(n);o<i;++o)t[o]&&++s[t[o]-1];var a,u=new r(n);for(o=1;o<n;++o)u[o]=u[o-1]+s[o-1]<<1;if(e){a=new r(1<<n);var h=15-n;for(o=0;o<i;++o)if(t[o])for(var f=o<<4|t[o],l=n-t[o],c=u[t[o]-1]++<<l,p=c|(1<<l)-1;c<=p;++c)a[v[c]>>h]=f}else for(a=new r(i),o=0;o<i;++o)t[o]&&(a[o]=v[u[t[o]-1]++]>>15-t[o]);return a},m=new n(288);for(d=0;d<144;++d)m[d]=8;for(d=144;d<256;++d)m[d]=9;for(d=256;d<280;++d)m[d]=7;for(d=280;d<288;++d)m[d]=8;var b=new n(32);for(d=0;d<32;++d)b[d]=5;var w=y(m,9,0),x=y(m,9,1),z=y(b,5,0),k=y(b,5,1),M=function(t){for(var n=t[0],r=1;r<t.length;++r)t[r]>n&&(n=t[r]);return n},S=function(t,n,r){var e=n/8|0;return(t[e]|t[e+1]<<8)>>(7&n)&r},A=function(t,n){var r=n/8|0;return(t[r]|t[r+1]<<8|t[r+2]<<16)>>(7&n)},T=function(t){return(t+7)/8|0},D=function(t,r,e){return(null==r||r<0)&&(r=0),(null==e||e>t.length)&&(e=t.length),new n(t.subarray(r,e))};_e.FlateErrorCode={UnexpectedEOF:0,InvalidBlockType:1,InvalidLengthLiteral:2,InvalidDistance:3,StreamFinished:4,NoStreamHandler:5,InvalidHeader:6,NoCallback:7,InvalidUTF8:8,ExtraFieldTooLong:9,InvalidDate:10,FilenameTooLong:11,StreamFinishing:12,InvalidZipData:13,UnknownCompressionMethod:14};var C=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],I=function(t,n,r){var e=Error(n||C[t]);if(e.code=t,Error.captureStackTrace&&Error.captureStackTrace(e,I),!r)throw e;return e},U=function(t,r,e,a){var u=t.length,f=a?a.length:0;if(!u||r.f&&!r.l)return e||new n(0);var l=!e,p=l||2!=r.i,v=r.i;l&&(e=new n(3*u));var d=function(t){var r=e.length;if(t>r){var i=new n(Math.max(2*r,t));i.set(e),e=i}},g=r.f||0,m=r.p||0,b=r.b||0,w=r.l,z=r.d,C=r.m,U=r.n,F=8*u;do{if(!w){g=S(t,m,1);var E=S(t,m+1,3);if(m+=3,!E){var Z=t[(J=T(m)+4)-4]|t[J-3]<<8,q=J+Z;if(q>u){v&&I(0);break}p&&d(b+Z),e.set(t.subarray(J,q),b),r.b=b+=Z,r.p=m=8*q,r.f=g;continue}if(1==E)w=x,z=k,C=9,U=5;else if(2==E){var O=S(t,m,31)+257,G=S(t,m+10,15)+4,L=O+S(t,m+5,31)+1;m+=14;for(var H=new n(L),j=new n(19),N=0;N<G;++N)j[s[N]]=S(t,m+3*N,7);m+=3*G;var P=M(j),B=(1<<P)-1,Y=y(j,P,1);for(N=0;N<L;){var J,K=Y[S(t,m,B)];if(m+=15&K,(J=K>>4)<16)H[N++]=J;else{var Q=0,R=0;for(16==J?(R=3+S(t,m,3),m+=2,Q=H[N-1]):17==J?(R=3+S(t,m,7),m+=3):18==J&&(R=11+S(t,m,127),m+=7);R--;)H[N++]=Q}}var V=H.subarray(0,O),W=H.subarray(O);C=M(V),U=M(W),w=y(V,C,1),z=y(W,U,1)}else I(1);if(m>F){v&&I(0);break}}p&&d(b+131072);for(var X=(1<<C)-1,$=(1<<U)-1,_=m;;_=m){var tt=(Q=w[A(t,m)&X])>>4;if((m+=15&Q)>F){v&&I(0);break}if(Q||I(2),tt<256)e[b++]=tt;else{if(256==tt){_=m,w=null;break}var nt=tt-254;tt>264&&(nt=S(t,m,(1<<(it=i[N=tt-257]))-1)+h[N],m+=it);var rt=z[A(t,m)&$],et=rt>>4;if(rt||I(3),m+=15&rt,W=c[et],et>3){var it=o[et];W+=A(t,m)&(1<<it)-1,m+=it}if(m>F){v&&I(0);break}p&&d(b+131072);var ot=b+nt;if(b<W){var st=f-W,at=Math.min(W,ot);for(st+b<0&&I(3);b<at;++b)e[b]=a[st+b]}for(;b<ot;++b)e[b]=e[b-W]}}r.l=w,r.p=_,r.b=b,r.f=g,w&&(g=1,r.m=C,r.d=z,r.n=U)}while(!g);return b!=e.length&&l?D(e,0,b):e.subarray(0,b)},F=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8},E=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8,t[e+2]|=r>>16},Z=function(t,e){for(var i=[],o=0;o<t.length;++o)t[o]&&i.push({s:o,f:t[o]});var s=i.length,a=i.slice();if(!s)return{t:N,l:0};if(1==s){var u=new n(i[0].s+1);return u[i[0].s]=1,{t:u,l:1}}i.sort((function(t,n){return t.f-n.f})),i.push({s:-1,f:25001});var h=i[0],f=i[1],l=0,c=1,p=2;for(i[0]={s:-1,f:h.f+f.f,l:h,r:f};c!=s-1;)h=i[i[l].f<i[p].f?l++:p++],f=i[l!=c&&i[l].f<i[p].f?l++:p++],i[c++]={s:-1,f:h.f+f.f,l:h,r:f};var v=a[0].s;for(o=1;o<s;++o)a[o].s>v&&(v=a[o].s);var d=new r(v+1),g=q(i[c-1],d,0);if(g>e){o=0;var y=0,m=g-e,b=1<<m;for(a.sort((function(t,n){return d[n.s]-d[t.s]||t.f-n.f}));o<s;++o){var w=a[o].s;if(!(d[w]>e))break;y+=b-(1<<g-d[w]),d[w]=e}for(y>>=m;y>0;){var x=a[o].s;d[x]<e?y-=1<<e-d[x]++-1:++o}for(;o>=0&&y;--o){var z=a[o].s;d[z]==e&&(--d[z],++y)}g=e}return{t:new n(d),l:g}},q=function(t,n,r){return-1==t.s?Math.max(q(t.l,n,r+1),q(t.r,n,r+1)):n[t.s]=r},O=function(t){for(var n=t.length;n&&!t[--n];);for(var e=new r(++n),i=0,o=t[0],s=1,a=function(t){e[i++]=t},u=1;u<=n;++u)if(t[u]==o&&u!=n)++s;else{if(!o&&s>2){for(;s>138;s-=138)a(32754);s>2&&(a(s>10?s-11<<5|28690:s-3<<5|12305),s=0)}else if(s>3){for(a(o),--s;s>6;s-=6)a(8304);s>2&&(a(s-3<<5|8208),s=0)}for(;s--;)a(o);s=1,o=t[u]}return{c:e.subarray(0,i),n:n}},G=function(t,n){for(var r=0,e=0;e<n.length;++e)r+=t[e]*n[e];return r},L=function(t,n,r){var e=r.length,i=T(n+2);t[i]=255&e,t[i+1]=e>>8,t[i+2]=255^t[i],t[i+3]=255^t[i+1];for(var o=0;o<e;++o)t[i+o+4]=r[o];return 8*(i+4+e)},H=function(t,n,e,a,u,h,f,l,c,p,v){F(n,v++,e),++u[256];for(var d=Z(u,15),g=d.t,x=d.l,k=Z(h,15),M=k.t,S=k.l,A=O(g),T=A.c,D=A.n,C=O(M),I=C.c,U=C.n,q=new r(19),H=0;H<T.length;++H)++q[31&T[H]];for(H=0;H<I.length;++H)++q[31&I[H]];for(var j=Z(q,7),N=j.t,P=j.l,B=19;B>4&&!N[s[B-1]];--B);var Y,J,K,Q,R=p+5<<3,V=G(u,m)+G(h,b)+f,W=G(u,g)+G(h,M)+f+14+3*B+G(q,N)+2*q[16]+3*q[17]+7*q[18];if(c>=0&&R<=V&&R<=W)return L(n,v,t.subarray(c,c+p));if(F(n,v,1+(W<V)),v+=2,W<V){Y=y(g,x,0),J=g,K=y(M,S,0),Q=M;var X=y(N,P,0);for(F(n,v,D-257),F(n,v+5,U-1),F(n,v+10,B-4),v+=14,H=0;H<B;++H)F(n,v+3*H,N[s[H]]);v+=3*B;for(var $=[T,I],_=0;_<2;++_){var tt=$[_];for(H=0;H<tt.length;++H)F(n,v,X[rt=31&tt[H]]),v+=N[rt],rt>15&&(F(n,v,tt[H]>>5&127),v+=tt[H]>>12)}}else Y=w,J=m,K=z,Q=b;for(H=0;H<l;++H){var nt=a[H];if(nt>255){var rt;E(n,v,Y[257+(rt=nt>>18&31)]),v+=J[rt+257],rt>7&&(F(n,v,nt>>23&31),v+=i[rt]);var et=31&nt;E(n,v,K[et]),v+=Q[et],et>3&&(E(n,v,nt>>5&8191),v+=o[et])}else E(n,v,Y[nt]),v+=J[nt]}return E(n,v,Y[256]),v+J[256]},j=new e([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),N=new n(0),P=function(t,s,a,u,h,l){var c=l.z||t.length,v=new n(u+c+5*(1+Math.ceil(c/7e3))+h),d=v.subarray(u,v.length-h),g=l.l,y=7&(l.r||0);if(s){y&&(d[0]=l.r>>3);for(var m=j[s-1],b=m>>13,w=8191&m,x=(1<<a)-1,z=l.p||new r(32768),k=l.h||new r(x+1),M=Math.ceil(a/3),S=2*M,A=function(n){return(t[n]^t[n+1]<<M^t[n+2]<<S)&x},C=new e(25e3),I=new r(288),U=new r(32),F=0,E=0,Z=l.i||0,q=0,O=l.w||0,G=0;Z+2<c;++Z){var N=A(Z),P=32767&Z,B=k[N];if(z[P]=B,k[N]=P,O<=Z){var Y=c-Z;if((F>7e3||q>24576)&&(Y>423||!g)){y=H(t,d,0,C,I,U,E,q,G,Z-G,y),q=F=E=0,G=Z;for(var J=0;J<286;++J)I[J]=0;for(J=0;J<30;++J)U[J]=0}var K=2,Q=0,R=w,V=P-B&32767;if(Y>2&&N==A(Z-V))for(var W=Math.min(b,Y)-1,X=Math.min(32767,Z),$=Math.min(258,Y);V<=X&&--R&&P!=B;){if(t[Z+K]==t[Z+K-V]){for(var _=0;_<$&&t[Z+_]==t[Z+_-V];++_);if(_>K){if(K=_,Q=V,_>W)break;var tt=Math.min(V,_-2),nt=0;for(J=0;J<tt;++J){var rt=Z-V+J&32767,et=rt-z[rt]&32767;et>nt&&(nt=et,B=rt)}}}V+=(P=B)-(B=z[P])&32767}if(Q){C[q++]=268435456|f[K]<<18|p[Q];var it=31&f[K],ot=31&p[Q];E+=i[it]+o[ot],++I[257+it],++U[ot],O=Z+K,++F}else C[q++]=t[Z],++I[t[Z]]}}for(Z=Math.max(Z,O);Z<c;++Z)C[q++]=t[Z],++I[t[Z]];y=H(t,d,g,C,I,U,E,q,G,Z-G,y),g||(l.r=7&y|d[y/8|0]<<3,y-=7,l.h=k,l.p=z,l.i=Z,l.w=O)}else{for(Z=l.w||0;Z<c+g;Z+=65535){var st=Z+65535;st>=c&&(d[y/8|0]=g,st=c),y=L(d,y+1,t.subarray(Z,st))}l.i=c}return D(v,0,u+T(y)+h)},B=function(){for(var t=new Int32Array(256),n=0;n<256;++n){for(var r=n,e=9;--e;)r=(1&r&&-306674912)^r>>>1;t[n]=r}return t}(),Y=function(){var t=-1;return{p:function(n){for(var r=t,e=0;e<n.length;++e)r=B[255&r^n[e]]^r>>>8;t=r},d:function(){return~t}}},J=function(){var t=1,n=0;return{p:function(r){for(var e=t,i=n,o=0|r.length,s=0;s!=o;){for(var a=Math.min(s+2655,o);s<a;++s)i+=e+=r[s];e=(65535&e)+15*(e>>16),i=(65535&i)+15*(i>>16)}t=e,n=i},d:function(){return(255&(t%=65521))<<24|(65280&t)<<8|(255&(n%=65521))<<8|n>>8}}},K=function(t,r,e,i,o){if(!o&&(o={l:1},r.dictionary)){var s=r.dictionary.subarray(-32768),a=new n(s.length+t.length);a.set(s),a.set(t,s.length),t=a,o.w=s.length}return P(t,null==r.level?6:r.level,null==r.mem?o.l?Math.ceil(1.5*Math.max(8,Math.min(13,Math.log(t.length)))):20:12+r.mem,e,i,o)},Q=function(t,n){var r={};for(var e in t)r[e]=t[e];for(var e in n)r[e]=n[e];return r},R=function(t,n,r){for(var e=t(),i=""+t,o=i.slice(i.indexOf("[")+1,i.lastIndexOf("]")).replace(/\s+/g,"").split(","),s=0;s<e.length;++s){var a=e[s],u=o[s];if("function"==typeof a){n+=";"+u+"=";var h=""+a;if(a.prototype)if(-1!=h.indexOf("[native code]")){var f=h.indexOf(" ",8)+1;n+=h.slice(f,h.indexOf("(",f))}else for(var l in n+=h,a.prototype)n+=";"+u+".prototype."+l+"="+a.prototype[l];else n+=h}else r[u]=a}return n},V=[],W=function(t){var n=[];for(var r in t)t[r].buffer&&n.push((t[r]=new t[r].constructor(t[r])).buffer);return n},X=function(n,r,e,i){if(!V[e]){for(var o="",s={},a=n.length-1,u=0;u<a;++u)o=R(n[u],o,s);V[e]={c:R(n[a],o,s),e:s}}var h=Q({},V[e].e);return(0,t.default)(V[e].c+";onmessage=function(e){for(var k in e.data)self[k]=e.data[k];onmessage="+r+"}",e,h,W(h),i)},$=function(){return[n,r,e,i,o,s,h,c,x,k,v,C,y,M,S,A,T,D,I,U,Tt,it,ot]},_=function(){return[n,r,e,i,o,s,f,p,w,m,z,b,v,j,N,y,F,E,Z,q,O,G,L,H,T,D,P,K,kt,it]},tt=function(){return[pt,gt,ct,Y,B]},nt=function(){return[vt,dt]},rt=function(){return[yt,ct,J]},et=function(){return[mt]},it=function(t){return postMessage(t,[t.buffer])},ot=function(t){return t&&{out:t.size&&new n(t.size),dictionary:t.dictionary}},st=function(t,n,r,e,i,o){var s=X(r,e,i,(function(t,n){s.terminate(),o(t,n)}));return s.postMessage([t,n],n.consume?[t.buffer]:[]),function(){s.terminate()}},at=function(t){return t.ondata=function(t,n){return postMessage([t,n],[t.buffer])},function(n){n.data.length?(t.push(n.data[0],n.data[1]),postMessage([n.data[0].length])):t.flush()}},ut=function(t,n,r,e,i,o,s){var a,u=X(t,e,i,(function(t,r){t?(u.terminate(),n.ondata.call(n,t)):Array.isArray(r)?1==r.length?(n.queuedSize-=r[0],n.ondrain&&n.ondrain(r[0])):(r[1]&&u.terminate(),n.ondata.call(n,t,r[0],r[1])):s(r)}));u.postMessage(r),n.queuedSize=0,n.push=function(t,r){n.ondata||I(5),a&&n.ondata(I(4,0,1),null,!!r),n.queuedSize+=t.length,u.postMessage([t,a=r],[t.buffer])},n.terminate=function(){u.terminate()},o&&(n.flush=function(){u.postMessage([])})},ht=function(t,n){return t[n]|t[n+1]<<8},ft=function(t,n){return(t[n]|t[n+1]<<8|t[n+2]<<16|t[n+3]<<24)>>>0},lt=function(t,n){return ft(t,n)+4294967296*ft(t,n+4)},ct=function(t,n,r){for(;r;++n)t[n]=r,r>>>=8},pt=function(t,n){var r=n.filename;if(t[0]=31,t[1]=139,t[2]=8,t[8]=n.level<2?4:9==n.level?2:0,t[9]=3,0!=n.mtime&&ct(t,4,Math.floor(new Date(n.mtime||Date.now())/1e3)),r){t[3]=8;for(var e=0;e<=r.length;++e)t[e+10]=r.charCodeAt(e)}},vt=function(t){31==t[0]&&139==t[1]&&8==t[2]||I(6,"invalid gzip data");var n=t[3],r=10;4&n&&(r+=2+(t[10]|t[11]<<8));for(var e=(n>>3&1)+(n>>4&1);e>0;e-=!t[r++]);return r+(2&n)},dt=function(t){var n=t.length;return(t[n-4]|t[n-3]<<8|t[n-2]<<16|t[n-1]<<24)>>>0},gt=function(t){return 10+(t.filename?t.filename.length+1:0)},yt=function(t,n){var r=n.level,e=0==r?0:r<6?1:9==r?3:2;if(t[0]=120,t[1]=e<<6|(n.dictionary&&32),t[1]|=31-(t[0]<<8|t[1])%31,n.dictionary){var i=J();i.p(n.dictionary),ct(t,2,i.d())}},mt=function(t,n){return(8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31)&&I(6,"invalid zlib data"),(t[1]>>5&1)==+!n&&I(6,"invalid zlib data: "+(32&t[1]?"need":"unexpected")+" dictionary"),2+(t[1]>>3&4)};function bt(t,n){return"function"==typeof t&&(n=t,t={}),this.ondata=n,t}var wt=function(){function t(t,r){if("function"==typeof t&&(r=t,t={}),this.ondata=r,this.o=t||{},this.s={l:0,i:32768,w:32768,z:32768},this.b=new n(98304),this.o.dictionary){var e=this.o.dictionary.subarray(-32768);this.b.set(e,32768-e.length),this.s.i=32768-e.length}}return t.prototype.p=function(t,n){this.ondata(K(t,this.o,0,0,this.s),n)},t.prototype.push=function(t,r){this.ondata||I(5),this.s.l&&I(4);var e=t.length+this.s.z;if(e>this.b.length){if(e>2*this.b.length-32768){var i=new n(-32768&e);i.set(this.b.subarray(0,this.s.z)),this.b=i}var o=this.b.length-this.s.z;this.b.set(t.subarray(0,o),this.s.z),this.s.z=this.b.length,this.p(this.b,!1),this.b.set(this.b.subarray(-32768)),this.b.set(t.subarray(o),32768),this.s.z=t.length-o+32768,this.s.i=32766,this.s.w=32768}else this.b.set(t,this.s.z),this.s.z+=t.length;this.s.l=1&r,(this.s.z>this.s.w+8191||r)&&(this.p(this.b,r||!1),this.s.w=this.s.i,this.s.i-=2)},t.prototype.flush=function(){this.ondata||I(5),this.s.l&&I(4),this.p(this.b,!1),this.s.w=this.s.i,this.s.i-=2},t}();_e.Deflate=wt;var xt=function(){return function(t,n){ut([_,function(){return[at,wt]}],this,bt.call(this,t,n),(function(t){var n=new wt(t.data);onmessage=at(n)}),6,1)}}();function zt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[_],(function(t){return it(kt(t.data[0],t.data[1]))}),0,r)}function kt(t,n){return K(t,n||{},0,0)}_e.AsyncDeflate=xt,_e.deflate=zt,_e.deflateSync=kt;var Mt=function(){function t(t,r){"function"==typeof t&&(r=t,t={}),this.ondata=r;var e=t&&t.dictionary&&t.dictionary.subarray(-32768);this.s={i:0,b:e?e.length:0},this.o=new n(32768),this.p=new n(0),e&&this.o.set(e)}return t.prototype.e=function(t){if(this.ondata||I(5),this.d&&I(4),this.p.length){if(t.length){var r=new n(this.p.length+t.length);r.set(this.p),r.set(t,this.p.length),this.p=r}}else this.p=t},t.prototype.c=function(t){this.s.i=+(this.d=t||!1);var n=this.s.b,r=U(this.p,this.s,this.o);this.ondata(D(r,n,this.s.b),this.d),this.o=D(r,this.s.b-32768),this.s.b=this.o.length,this.p=D(this.p,this.s.p/8|0),this.s.p&=7},t.prototype.push=function(t,n){this.e(t),this.c(n)},t}();_e.Inflate=Mt;var St=function(){return function(t,n){ut([$,function(){return[at,Mt]}],this,bt.call(this,t,n),(function(t){var n=new Mt(t.data);onmessage=at(n)}),7,0)}}();function At(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[$],(function(t){return it(Tt(t.data[0],ot(t.data[1])))}),1,r)}function Tt(t,n){return U(t,{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncInflate=St,_e.inflate=At,_e.inflateSync=Tt;var Dt=function(){function t(t,n){this.c=Y(),this.l=0,this.v=1,wt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),this.l+=t.length,wt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=K(t,this.o,this.v&&gt(this.o),n&&8,this.s);this.v&&(pt(r,this.o),this.v=0),n&&(ct(r,r.length-8,this.c.d()),ct(r,r.length-4,this.l)),this.ondata(r,n)},t.prototype.flush=function(){wt.prototype.flush.call(this)},t}();_e.Gzip=Dt,_e.Compress=Dt;var Ct=function(){return function(t,n){ut([_,tt,function(){return[at,wt,Dt]}],this,bt.call(this,t,n),(function(t){var n=new Dt(t.data);onmessage=at(n)}),8,1)}}();function It(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[_,tt,function(){return[Ut]}],(function(t){return it(Ut(t.data[0],t.data[1]))}),2,r)}function Ut(t,n){n||(n={});var r=Y(),e=t.length;r.p(t);var i=K(t,n,gt(n),8),o=i.length;return pt(i,n),ct(i,o-8,r.d()),ct(i,o-4,e),i}_e.AsyncGzip=Ct,_e.AsyncCompress=Ct,_e.gzip=It,_e.compress=It,_e.gzipSync=Ut,_e.compressSync=Ut;var Ft=function(){function t(t,n){this.v=1,this.r=0,Mt.call(this,t,n)}return t.prototype.push=function(t,r){if(Mt.prototype.e.call(this,t),this.r+=t.length,this.v){var e=this.p.subarray(this.v-1),i=e.length>3?vt(e):4;if(i>e.length){if(!r)return}else this.v>1&&this.onmember&&this.onmember(this.r-e.length);this.p=e.subarray(i),this.v=0}Mt.prototype.c.call(this,r),!this.s.f||this.s.l||r||(this.v=T(this.s.p)+9,this.s={i:0},this.o=new n(0),this.push(new n(0),r))},t}();_e.Gunzip=Ft;var Et=function(){return function(t,n){var r=this;ut([$,nt,function(){return[at,Mt,Ft]}],this,bt.call(this,t,n),(function(t){var n=new Ft(t.data);n.onmember=function(t){return postMessage(t)},onmessage=at(n)}),9,0,(function(t){return r.onmember&&r.onmember(t)}))}}();function Zt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[$,nt,function(){return[qt]}],(function(t){return it(qt(t.data[0],t.data[1]))}),3,r)}function qt(t,r){var e=vt(t);return e+8>t.length&&I(6,"invalid gzip data"),U(t.subarray(e,-8),{i:2},r&&r.out||new n(dt(t)),r&&r.dictionary)}_e.AsyncGunzip=Et,_e.gunzip=Zt,_e.gunzipSync=qt;var Ot=function(){function t(t,n){this.c=J(),this.v=1,wt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),wt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=K(t,this.o,this.v&&(this.o.dictionary?6:2),n&&4,this.s);this.v&&(yt(r,this.o),this.v=0),n&&ct(r,r.length-4,this.c.d()),this.ondata(r,n)},t.prototype.flush=function(){wt.prototype.flush.call(this)},t}();_e.Zlib=Ot;var Gt=function(){return function(t,n){ut([_,rt,function(){return[at,wt,Ot]}],this,bt.call(this,t,n),(function(t){var n=new Ot(t.data);onmessage=at(n)}),10,1)}}();function Lt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[_,rt,function(){return[Ht]}],(function(t){return it(Ht(t.data[0],t.data[1]))}),4,r)}function Ht(t,n){n||(n={});var r=J();r.p(t);var e=K(t,n,n.dictionary?6:2,4);return yt(e,n),ct(e,e.length-4,r.d()),e}_e.AsyncZlib=Gt,_e.zlib=Lt,_e.zlibSync=Ht;var jt=function(){function t(t,n){Mt.call(this,t,n),this.v=t&&t.dictionary?2:1}return t.prototype.push=function(t,n){if(Mt.prototype.e.call(this,t),this.v){if(this.p.length<6&&!n)return;this.p=this.p.subarray(mt(this.p,this.v-1)),this.v=0}n&&(this.p.length<4&&I(6,"invalid zlib data"),this.p=this.p.subarray(0,-4)),Mt.prototype.c.call(this,n)},t}();_e.Unzlib=jt;var Nt=function(){return function(t,n){ut([$,et,function(){return[at,Mt,jt]}],this,bt.call(this,t,n),(function(t){var n=new jt(t.data);onmessage=at(n)}),11,0)}}();function Pt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[$,et,function(){return[Bt]}],(function(t){return it(Bt(t.data[0],ot(t.data[1])))}),5,r)}function Bt(t,n){return U(t.subarray(mt(t,n&&n.dictionary),-4),{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncUnzlib=Nt,_e.unzlib=Pt,_e.unzlibSync=Bt;var Yt=function(){function t(t,n){this.o=bt.call(this,t,n)||{},this.G=Ft,this.I=Mt,this.Z=jt}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r){t.ondata(n,r)}},t.prototype.push=function(t,r){if(this.ondata||I(5),this.s)this.s.push(t,r);else{if(this.p&&this.p.length){var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length)}else this.p=t;this.p.length>2&&(this.s=31==this.p[0]&&139==this.p[1]&&8==this.p[2]?new this.G(this.o):8!=(15&this.p[0])||this.p[0]>>4>7||(this.p[0]<<8|this.p[1])%31?new this.I(this.o):new this.Z(this.o),this.i(),this.s.push(this.p,r),this.p=null)}},t}();_e.Decompress=Yt;var Jt=function(){function t(t,n){Yt.call(this,t,n),this.queuedSize=0,this.G=Et,this.I=St,this.Z=Nt}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r,e){t.ondata(n,r,e)},this.s.ondrain=function(n){t.queuedSize-=n,t.ondrain&&t.ondrain(n)}},t.prototype.push=function(t,n){this.queuedSize+=t.length,Yt.prototype.push.call(this,t,n)},t}();function Kt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),31==t[0]&&139==t[1]&&8==t[2]?Zt(t,n,r):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?At(t,n,r):Pt(t,n,r)}function Qt(t,n){return 31==t[0]&&139==t[1]&&8==t[2]?qt(t,n):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?Tt(t,n):Bt(t,n)}_e.AsyncDecompress=Jt,_e.decompress=Kt,_e.decompressSync=Qt;var Rt=function(t,r,e,i){for(var o in t){var s=t[o],a=r+o,u=i;Array.isArray(s)&&(u=Q(i,s[1]),s=s[0]),s instanceof n?e[a]=[s,u]:(e[a+="/"]=[new n(0),u],Rt(s,a,e,i))}},Vt="undefined"!=typeof TextEncoder&&new TextEncoder,Wt="undefined"!=typeof TextDecoder&&new TextDecoder,Xt=0;try{Wt.decode(N,{stream:!0}),Xt=1}catch(t){}var $t=function(t){for(var n="",r=0;;){var e=t[r++],i=(e>127)+(e>223)+(e>239);if(r+i>t.length)return{s:n,r:D(t,r-1)};i?3==i?(e=((15&e)<<18|(63&t[r++])<<12|(63&t[r++])<<6|63&t[r++])-65536,n+=String.fromCharCode(55296|e>>10,56320|1023&e)):n+=String.fromCharCode(1&i?(31&e)<<6|63&t[r++]:(15&e)<<12|(63&t[r++])<<6|63&t[r++]):n+=String.fromCharCode(e)}},_t=function(){function t(t){this.ondata=t,Xt?this.t=new TextDecoder:this.p=N}return t.prototype.push=function(t,r){if(this.ondata||I(5),r=!!r,this.t)return this.ondata(this.t.decode(t,{stream:!0}),r),void(r&&(this.t.decode().length&&I(8),this.t=null));this.p||I(4);var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length);var i=$t(e),o=i.s,s=i.r;r?(s.length&&I(8),this.p=null):this.p=s,this.ondata(o,r)},t}();_e.DecodeUTF8=_t;var tn=function(){function t(t){this.ondata=t}return t.prototype.push=function(t,n){this.ondata||I(5),this.d&&I(4),this.ondata(nn(t),this.d=n||!1)},t}();function nn(t,r){if(r){for(var e=new n(t.length),i=0;i<t.length;++i)e[i]=t.charCodeAt(i);return e}if(Vt)return Vt.encode(t);var o=t.length,s=new n(t.length+(t.length>>1)),a=0,u=function(t){s[a++]=t};for(i=0;i<o;++i){if(a+5>s.length){var h=new n(a+8+(o-i<<1));h.set(s),s=h}var f=t.charCodeAt(i);f<128||r?u(f):f<2048?(u(192|f>>6),u(128|63&f)):f>55295&&f<57344?(u(240|(f=65536+(1047552&f)|1023&t.charCodeAt(++i))>>18),u(128|f>>12&63),u(128|f>>6&63),u(128|63&f)):(u(224|f>>12),u(128|f>>6&63),u(128|63&f))}return D(s,0,a)}function rn(t,n){if(n){for(var r="",e=0;e<t.length;e+=16384)r+=String.fromCharCode.apply(null,t.subarray(e,e+16384));return r}if(Wt)return Wt.decode(t);var i=$t(t),o=i.s;return(r=i.r).length&&I(8),o}_e.EncodeUTF8=tn,_e.strToU8=nn,_e.strFromU8=rn;var en=function(t){return 1==t?3:t<6?2:9==t?1:0},on=function(t,n){return n+30+ht(t,n+26)+ht(t,n+28)},sn=function(t,n,r){var e=ht(t,n+28),i=rn(t.subarray(n+46,n+46+e),!(2048&ht(t,n+8))),o=n+46+e,s=ft(t,n+20),a=r&&4294967295==s?an(t,o):[s,ft(t,n+24),ft(t,n+42)],u=a[0],h=a[1],f=a[2];return[ht(t,n+10),u,h,i,o+ht(t,n+30)+ht(t,n+32),f]},an=function(t,n){for(;1!=ht(t,n);n+=4+ht(t,n+2));return[lt(t,n+12),lt(t,n+4),lt(t,n+20)]},un=function(t){var n=0;if(t)for(var r in t){var e=t[r].length;e>65535&&I(9),n+=e+4}return n},hn=function(t,n,r,e,i,o,s,a){var u=e.length,h=r.extra,f=a&&a.length,l=un(h);ct(t,n,null!=s?33639248:67324752),n+=4,null!=s&&(t[n++]=20,t[n++]=r.os),t[n]=20,n+=2,t[n++]=r.flag<<1|(o<0&&8),t[n++]=i&&8,t[n++]=255&r.compression,t[n++]=r.compression>>8;var c=new Date(null==r.mtime?Date.now():r.mtime),p=c.getFullYear()-1980;if((p<0||p>119)&&I(10),ct(t,n,p<<25|c.getMonth()+1<<21|c.getDate()<<16|c.getHours()<<11|c.getMinutes()<<5|c.getSeconds()>>1),n+=4,-1!=o&&(ct(t,n,r.crc),ct(t,n+4,o<0?-o-2:o),ct(t,n+8,r.size)),ct(t,n+12,u),ct(t,n+14,l),n+=16,null!=s&&(ct(t,n,f),ct(t,n+6,r.attrs),ct(t,n+10,s),n+=14),t.set(e,n),n+=u,l)for(var v in h){var d=h[v],g=d.length;ct(t,n,+v),ct(t,n+2,g),t.set(d,n+4),n+=4+g}return f&&(t.set(a,n),n+=f),n},fn=function(t,n,r,e,i){ct(t,n,101010256),ct(t,n+8,r),ct(t,n+10,r),ct(t,n+12,e),ct(t,n+16,i)},ln=function(){function t(t){this.filename=t,this.c=Y(),this.size=0,this.compression=0}return t.prototype.process=function(t,n){this.ondata(null,t,n)},t.prototype.push=function(t,n){this.ondata||I(5),this.c.p(t),this.size+=t.length,n&&(this.crc=this.c.d()),this.process(t,n||!1)},t}();_e.ZipPassThrough=ln;var cn=function(){function t(t,n){var r=this;n||(n={}),ln.call(this,t),this.d=new wt(n,(function(t,n){r.ondata(null,t,n)})),this.compression=8,this.flag=en(n.level)}return t.prototype.process=function(t,n){try{this.d.push(t,n)}catch(t){this.ondata(t,null,n)}},t.prototype.push=function(t,n){ln.prototype.push.call(this,t,n)},t}();_e.ZipDeflate=cn;var pn=function(){function t(t,n){var r=this;n||(n={}),ln.call(this,t),this.d=new xt(n,(function(t,n,e){r.ondata(t,n,e)})),this.compression=8,this.flag=en(n.level),this.terminate=this.d.terminate}return t.prototype.process=function(t,n){this.d.push(t,n)},t.prototype.push=function(t,n){ln.prototype.push.call(this,t,n)},t}();_e.AsyncZipDeflate=pn;var vn=function(){function t(t){this.ondata=t,this.u=[],this.d=1}return t.prototype.add=function(t){var r=this;if(this.ondata||I(5),2&this.d)this.ondata(I(4+8*(1&this.d),0,1),null,!1);else{var e=nn(t.filename),i=e.length,o=t.comment,s=o&&nn(o),a=i!=t.filename.length||s&&o.length!=s.length,u=i+un(t.extra)+30;i>65535&&this.ondata(I(11,0,1),null,!1);var h=new n(u);hn(h,0,t,e,a,-1);var f=[h],l=function(){for(var t=0,n=f;t<n.length;t++)r.ondata(null,n[t],!1);f=[]},c=this.d;this.d=0;var p=this.u.length,v=Q(t,{f:e,u:a,o:s,t:function(){t.terminate&&t.terminate()},r:function(){if(l(),c){var t=r.u[p+1];t?t.r():r.d=1}c=1}}),d=0;t.ondata=function(e,i,o){if(e)r.ondata(e,i,o),r.terminate();else if(d+=i.length,f.push(i),o){var s=new n(16);ct(s,0,134695760),ct(s,4,t.crc),ct(s,8,d),ct(s,12,t.size),f.push(s),v.c=d,v.b=u+d+16,v.crc=t.crc,v.size=t.size,c&&v.r(),c=1}else c&&l()},this.u.push(v)}},t.prototype.end=function(){var t=this;2&this.d?this.ondata(I(4+8*(1&this.d),0,1),null,!0):(this.d?this.e():this.u.push({r:function(){1&t.d&&(t.u.splice(-1,1),t.e())},t:function(){}}),this.d=3)},t.prototype.e=function(){for(var t=0,r=0,e=0,i=0,o=this.u;i<o.length;i++)e+=46+(h=o[i]).f.length+un(h.extra)+(h.o?h.o.length:0);for(var s=new n(e+22),a=0,u=this.u;a<u.length;a++){var h;hn(s,t,h=u[a],h.f,h.u,-h.c-2,r,h.o),t+=46+h.f.length+un(h.extra)+(h.o?h.o.length:0),r+=h.b}fn(s,t,this.u.length,e,r),this.ondata(null,s,!0),this.d=2},t.prototype.terminate=function(){for(var t=0,n=this.u;t<n.length;t++)n[t].t();this.d=2},t}();function dn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i={};Rt(t,"",i,r);var o=Object.keys(i),s=o.length,a=0,u=0,h=s,f=Array(s),l=[],c=function(){for(var t=0;t<l.length;++t)l[t]()},p=function(t,n){xn((function(){e(t,n)}))};xn((function(){p=e}));var v=function(){var t=new n(u+22),r=a,e=u-a;u=0;for(var i=0;i<h;++i){var o=f[i];try{var s=o.c.length;hn(t,u,o,o.f,o.u,s);var l=30+o.f.length+un(o.extra),c=u+l;t.set(o.c,c),hn(t,a,o,o.f,o.u,s,u,o.m),a+=16+l+(o.m?o.m.length:0),u=c+s}catch(t){return p(t,null)}}fn(t,a,f.length,e,r),p(null,t)};s||v();for(var d=function(t){var n=o[t],r=i[n],e=r[0],h=r[1],d=Y(),g=e.length;d.p(e);var y=nn(n),m=y.length,b=h.comment,w=b&&nn(b),x=w&&w.length,z=un(h.extra),k=0==h.level?0:8,M=function(r,e){if(r)c(),p(r,null);else{var i=e.length;f[t]=Q(h,{size:g,crc:d.d(),c:e,f:y,m:w,u:m!=n.length||w&&b.length!=x,compression:k}),a+=30+m+z+i,u+=76+2*(m+z)+(x||0)+i,--s||v()}};if(m>65535&&M(I(11,0,1),null),k)if(g<16e4)try{M(null,kt(e,h))}catch(t){M(t,null)}else l.push(zt(e,h,M));else M(null,e)},g=0;g<h;++g)d(g);return c}function gn(t,r){r||(r={});var e={},i=[];Rt(t,"",e,r);var o=0,s=0;for(var a in e){var u=e[a],h=u[0],f=u[1],l=0==f.level?0:8,c=(M=nn(a)).length,p=f.comment,v=p&&nn(p),d=v&&v.length,g=un(f.extra);c>65535&&I(11);var y=l?kt(h,f):h,m=y.length,b=Y();b.p(h),i.push(Q(f,{size:h.length,crc:b.d(),c:y,f:M,m:v,u:c!=a.length||v&&p.length!=d,o:o,compression:l})),o+=30+c+g+m,s+=76+2*(c+g)+(d||0)+m}for(var w=new n(s+22),x=o,z=s-o,k=0;k<i.length;++k){var M;hn(w,(M=i[k]).o,M,M.f,M.u,M.c.length);var S=30+M.f.length+un(M.extra);w.set(M.c,M.o+S),hn(w,o,M,M.f,M.u,M.c.length,M.o,M.m),o+=16+S+(M.m?M.m.length:0)}return fn(w,o,i.length,z,x),w}_e.Zip=vn,_e.zip=dn,_e.zipSync=gn;var yn=function(){function t(){}return t.prototype.push=function(t,n){this.ondata(null,t,n)},t.compression=0,t}();_e.UnzipPassThrough=yn;var mn=function(){function t(){var t=this;this.i=new Mt((function(n,r){t.ondata(null,n,r)}))}return t.prototype.push=function(t,n){try{this.i.push(t,n)}catch(t){this.ondata(t,null,n)}},t.compression=8,t}();_e.UnzipInflate=mn;var bn=function(){function t(t,n){var r=this;n<32e4?this.i=new Mt((function(t,n){r.ondata(null,t,n)})):(this.i=new St((function(t,n,e){r.ondata(t,n,e)})),this.terminate=this.i.terminate)}return t.prototype.push=function(t,n){this.i.terminate&&(t=D(t,0)),this.i.push(t,n)},t.compression=8,t}();_e.AsyncUnzipInflate=bn;var wn=function(){function t(t){this.onfile=t,this.k=[],this.o={0:yn},this.p=N}return t.prototype.push=function(t,r){var e=this;if(this.onfile||I(5),this.p||I(4),this.c>0){var i=Math.min(this.c,t.length),o=t.subarray(0,i);if(this.c-=i,this.d?this.d.push(o,!this.c):this.k[0].push(o),(t=t.subarray(i)).length)return this.push(t,r)}else{var s=0,a=0,u=void 0,h=void 0;this.p.length?t.length?((h=new n(this.p.length+t.length)).set(this.p),h.set(t,this.p.length)):h=this.p:h=t;for(var f=h.length,l=this.c,c=l&&this.d,p=function(){var t,n=ft(h,a);if(67324752==n){s=1,u=a,v.d=null,v.c=0;var r=ht(h,a+6),i=ht(h,a+8),o=2048&r,c=8&r,p=ht(h,a+26),d=ht(h,a+28);if(f>a+30+p+d){var g=[];v.k.unshift(g),s=2;var y,m=ft(h,a+18),b=ft(h,a+22),w=rn(h.subarray(a+30,a+=30+p),!o);4294967295==m?(t=c?[-2]:an(h,a),m=t[0],b=t[1]):c&&(m=-1),a+=d,v.c=m;var x={name:w,compression:i,start:function(){if(x.ondata||I(5),m){var t=e.o[i];t||x.ondata(I(14,"unknown compression type "+i,1),null,!1),(y=m<0?new t(w):new t(w,m,b)).ondata=function(t,n,r){x.ondata(t,n,r)};for(var n=0,r=g;n<r.length;n++)y.push(r[n],!1);e.k[0]==g&&e.c?e.d=y:y.push(N,!0)}else x.ondata(null,N,!0)},terminate:function(){y&&y.terminate&&y.terminate()}};m>=0&&(x.size=m,x.originalSize=b),v.onfile(x)}return"break"}if(l){if(134695760==n)return u=a+=12+(-2==l&&8),s=3,v.c=0,"break";if(33639248==n)return u=a-=4,s=3,v.c=0,"break"}},v=this;a<f-4&&"break"!==p();++a);if(this.p=N,l<0){var d=h.subarray(0,s?u-12-(-2==l&&8)-(134695760==ft(h,u-16)&&4):a);c?c.push(d,!!s):this.k[+(2==s)].push(d)}if(2&s)return this.push(h.subarray(a),r);this.p=h.subarray(a)}r&&(this.c&&I(13),this.p=null)},t.prototype.register=function(t){this.o[t.compression]=t},t}();_e.Unzip=wn;var xn="function"==typeof queueMicrotask?queueMicrotask:"function"==typeof setTimeout?setTimeout:function(t){t()};function zn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i=[],o=function(){for(var t=0;t<i.length;++t)i[t]()},s={},a=function(t,n){xn((function(){e(t,n)}))};xn((function(){a=e}));for(var u=t.length-22;101010256!=ft(t,u);--u)if(!u||t.length-u>65558)return a(I(13,0,1),null),o;var h=ht(t,u+8);if(h){var f=h,l=ft(t,u+16),c=4294967295==l||65535==f;if(c){var p=ft(t,u-12);(c=101075792==ft(t,p))&&(f=h=ft(t,p+32),l=ft(t,p+48))}for(var v=r&&r.filter,d=function(r){var e=sn(t,l,c),u=e[0],f=e[1],p=e[2],d=e[3],g=e[4],y=on(t,e[5]);l=g;var m=function(t,n){t?(o(),a(t,null)):(n&&(s[d]=n),--h||a(null,s))};if(!v||v({name:d,size:f,originalSize:p,compression:u}))if(u)if(8==u){var b=t.subarray(y,y+f);if(p<524288||f>.8*p)try{m(null,Tt(b,{out:new n(p)}))}catch(t){m(t,null)}else i.push(At(b,{size:p},m))}else m(I(14,"unknown compression type "+u,1),null);else m(null,D(t,y,y+f));else m(null,null)},g=0;g<f;++g)d()}else a(null,{});return o}function kn(t,r){for(var e={},i=t.length-22;101010256!=ft(t,i);--i)(!i||t.length-i>65558)&&I(13);var o=ht(t,i+8);if(!o)return{};var s=ft(t,i+16),a=4294967295==s||65535==o;if(a){var u=ft(t,i-12);(a=101075792==ft(t,u))&&(o=ft(t,u+32),s=ft(t,u+48))}for(var h=r&&r.filter,f=0;f<o;++f){var l=sn(t,s,a),c=l[0],p=l[1],v=l[2],d=l[3],g=l[4],y=on(t,l[5]);s=g,h&&!h({name:d,size:p,originalSize:v,compression:c})||(c?8==c?e[d]=Tt(t.subarray(y,y+p),{out:new n(v)}):I(14,"unknown compression type "+c):e[d]=D(t,y,y+p))}return e}_e.unzip=zn,_e.unzipSync=kn;return _e});
+;
+// XLSX and CSV never leave the current document. Only cell values are read.
+const Sheets = (()=>{
+  const enc = new TextEncoder(), utf = new TextDecoder('utf-8',{fatal:true});
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+  const tooBig='表格太大，请把需要的行和列复制到新文件，再分批处理。';
+  const letters=n=>n>26?letters(Math.floor((n-1)/26))+letters((n-1)%26+1):String.fromCharCode(64+n);
+  const child=(el,name)=>Array.from(el.children).find(x=>x.localName===name);
+  const all=(el,name)=>Array.from(el.getElementsByTagNameNS('*',name));
+  function xml(bytes){
+    check(bytes,'工作簿结构不完整，请另存为标准 XLSX。');
+    const s=utf.decode(bytes);
+    check(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(s),'这份表无法直接读取，请把明细复制到新表，另存为 .xlsx。');
+    const doc=new DOMParser().parseFromString(s,'application/xml');
+    check(!doc.querySelector('parsererror'),'无法读取工作簿，请另存为 XLSX。');
+    return doc;
+  }
+  function validate(v,loc){
+    check(v.length<=32767&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(v),loc+' 的文字过长或包含不可用字符。');
+    return v;
+  }
+  function csv(bytes,file){
+    let text,encoding='UTF-8';
+    try{text=utf.decode(bytes)}catch{encoding='GB18030';text=new TextDecoder('gb18030',{fatal:true}).decode(bytes)}
+    const rows=[];let row=[],value='',quoted=false,closed=false,line=1,start=1;
+    function end(){
+      check(row.length<100,tooBig);
+      row.push(validate(value,'第 '+start+' 行'));value='';closed=false;
+    }
+    for(let i=0;i<=text.length;i++){
+      const c=text[i];
+      if(quoted){
+        if(c==='"'){
+          if(text[i+1]==='"'){value+='"';i++}else{quoted=false;closed=true}
+        }else{if(c==='\n')line++;value+=c}
+      }else if(c==='"'&&!value&&!closed){quoted=true}
+      else if(c===',')end();
+      else if(c===undefined||c==='\r'||c==='\n'){
+        end();if(row.some(Boolean))rows.push({n:start,v:row});
+        if(c==='\r'&&text[i+1]==='\n')i++;
+        row=[];start=++line;
+      }else{check(!closed&&c!=='"','第 '+line+' 行引号不完整，请检查 CSV。');value+=c}
+      check(rows.length<=20000&&value.length<=32767,tooBig);
+    }
+    check(!quoted,'CSV 的引号没有闭合。');
+    return [{file,name:'CSV · '+encoding,rows}];
+  }
+  function book(bytes,file){
+    let size=0,count=0;
+    const seen=new Set();
+    const parts=fflate.unzipSync(bytes,{filter(part){
+      const k=part.name;
+      check(++count<=1200&&!seen.has(k),'文件里的内容过多或有重复，请把需要的明细另存为新表。');
+      seen.add(k);
+      check(!/vbaProject\.bin$/i.test(k),'请先另存为不含宏的 XLSX。');
+      if(!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/sheet\d+\.xml)$/.test(k))return false;
+      size+=part.originalSize;
+      check(size<=24*1024*1024&&part.originalSize<=12*1024*1024,tooBig);
+      return true;
+    }});
+    const doc=xml(parts['xl/workbook.xml']);
+    const rel=new Map(all(xml(parts['xl/_rels/workbook.xml.rels']),'Relationship')
+      .filter(r=>r.getAttribute('TargetMode')!=='External').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+    const epoch= /^(1|true)$/i.test(all(doc,'workbookPr')[0]?.getAttribute('date1904')||'');
+    const styles=parts['xl/styles.xml']?xml(parts['xl/styles.xml']):null;
+    const formats=new Map(styles?all(styles,'numFmt').map(x=>[+x.getAttribute('numFmtId'),x.getAttribute('formatCode')]):[]);
+    const xf=styles?Array.from(all(styles,'cellXfs')[0]?.children||[],x=>+x.getAttribute('numFmtId')):[];
+    const rich=x=>all(x,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+    const strings=parts['xl/sharedStrings.xml']?all(xml(parts['xl/sharedStrings.xml']),'si').map(rich):[];
+    const sheets=all(doc,'sheet');
+    check(sheets.length&&sheets.length<=60,tooBig);
+    return sheets.map(sh=>{
+      const name=sh.getAttribute('name'),rows=[],formulas=[];
+      const hidden=['hidden','veryHidden'].includes(sh.getAttribute('state'));
+      if(hidden)return {file,name,hidden,rows};
+      const ref=sh.getAttribute('r:id')||Array.from(sh.attributes).find(a=>a.localName==='id')?.value;
+      const path=(rel.get(ref)||'').replace(/^\/?xl\//,'');
+      check(/^worksheets\/sheet\d+\.xml$/.test(path),'含非标准工作表，请单独另存明细。');
+      const page=xml(parts['xl/'+path]);
+      const hiddenCols=new Set();
+      for(const col of all(page,'col')){
+        if(!/^(1|true)$/.test(col.getAttribute('hidden'))&&!(col.hasAttribute('width')&&+col.getAttribute('width')===0))continue;
+        const first=+col.getAttribute('min'),last=+col.getAttribute('max');
+        check(Number.isInteger(first)&&first>=1&&Number.isInteger(last)&&last>=first,'隐藏列范围不完整，请先检查原表。');
+        for(let i=first-1;i<Math.min(last,100);i++)hiddenCols.add(i);
+      }
+      let last=0,issue='',hiddenRows=false;
+      for(const row of all(page,'row')){
+        const n=+(row.getAttribute('r')||last+1),v=[];
+        check(n>last&&n<=1048576,'行号异常。');last=n;
+        if(/^(1|true)$/.test(row.getAttribute('hidden')))hiddenRows=true;
+        for(const cell of row.children){
+          if(cell.localName!=='c')continue;
+          const addr=cell.getAttribute('r')||letters(v.length+1)+n;
+          const m=/^([A-Z]{1,3})(\d+)$/.exec(addr);
+          check(m&&+m[2]===n,'单元格位置不完整。');
+          const col=[...m[1]].reduce((a,b)=>a*26+b.charCodeAt(0)-64,0)-1;
+          const t=cell.getAttribute('t')||'n',id=xf[+(cell.getAttribute('s')||0)],fmt=formats.get(id)||'';
+          let a=child(cell,'v')?.textContent||'';
+          if(child(cell,'f')){
+            formulas.push({n,addr,letter:m[1],expression:child(cell,'f').textContent});
+            v[col]='';continue;
+          }
+          if(t==='e'){issue ||= addr+' 含错误值，请核对后重试。';continue}
+          if(t==='inlineStr')a=rich(cell);
+          if(!a)continue;
+          check(col<100&&v[col]===undefined,tooBig);
+          if(t==='s'){check(strings[+a]!==undefined,'有些文字读不出来，请用 WPS 另存为新的 .xlsx 文件。');a=strings[+a]}
+          else if(t==='b')a=a==='1'?'TRUE':'FALSE';
+          else if(t==='n'){
+            if(!Number.isFinite(+a)||Math.abs(+a)>=1e15)issue ||= addr+' 的长号码末几位可能与原单不同，请核对后按文字保存。';
+            else if(/^0{2,32}$/.test(fmt)&&/^\d+$/.test(a))a=a.padStart(fmt.length,'0');
+            else if((id>=14&&id<=22)||(id>=27&&id<=36)||(id>=45&&id<=47)||(id>=50&&id<=58)||/[ymdhis]/i.test(fmt.replace(/"[^"]*"|\[[^\]]*\]/g,''))){
+              const serial=+a;
+              if(serial<0||serial>2958465||(!epoch&&Math.floor(serial)===60)){issue ||= addr+' 的日期需要核对。'}
+              else{
+                const iso=new Date(Date.UTC(epoch?1904:1899,epoch?0:11,epoch?1:serial<60?31:30)+Math.round(serial*86400000)).toISOString();
+                a=serial<1?iso.slice(11,19):iso.slice(0,10)+(serial%1?' '+iso.slice(11,19):'');
+              }
+            }else if(id===9||id===10||fmt.includes('%'))issue ||= addr+' 是百分比，请先在副本中转成文字。';
+          }
+          v[col]=validate(a,addr);
+        }
+        if(v.some(Boolean))rows.push({n,v:Array.from(v,s=>s??'')});
+        check(rows.length<=20000,tooBig);
+      }
+      const merges=all(page,'mergeCell').map(el=>el.getAttribute('ref'));
+      let skipped='';
+      if(formulas.length){
+        const end=formulas[0].n;
+        const last=rows.findIndex(r=>r.n===end);
+        const start=rows.findIndex(r=>r.v.filter(v=>v.trim()).length>=2);
+        const footer=rows[last]?.v.filter(Boolean)||[];
+        const signatures=rows.slice(last+1).every(r=>r.v.filter(Boolean).every(s=>/^(制表人|填表人|审核人|复核人|经办人|签字)[：:]$/.test(s.trim())));
+        if(start>=0&&last>start+1&&footer.length===1&&/^(合计|总计|共计)$/.test(footer[0].trim())&&signatures&&
+           formulas.every(f=>f.n===end&&f.expression.toUpperCase().replaceAll('$','')==='SUM('+f.letter+(rows[start].n+1)+':'+f.letter+(end-1)+')')){
+          skipped='已跳过第 '+end+' 行的合计和下方的签字栏';
+          rows.splice(last);
+        }else issue ||= formulas[0].addr+' 含公式。请复制明细，在新表里用“选择性粘贴”只粘贴数值，保存后再选新表。';
+      }
+      return {file,name,rows,issue,hiddenRows,hiddenCols,merges,skipped};
+    });
+  }
+  async function read(file){
+    check(/\.(xlsx|csv)$/i.test(file.name),'请选择 .xlsx 或 .csv，旧版表格请用 WPS 另存为 .xlsx。');
+    check(file.size<=8*1024*1024,'每个文件不能超过 8 MB，请拆成几个小文件再试。');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(/\.csv$/i.test(file.name))return csv(bytes,file.name);
+    check(bytes[0]===80&&bytes[1]===75,'请将文件另存为不加密的 .xlsx。');
+    return book(bytes,file.name);
+  }
+  const escape=s=>validate(String(s),'导出内容').replace(/_x[0-9a-f]{4}_/gi,m=>'_x005F_'+m.slice(1))
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\r','&#13;');
+  function write(rows){
+    const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const pkg='http://schemas.openxmlformats.org/package/2006/relationships';
+    const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const data=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+letters(j+1)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+escape(v)+'</t></is></c>').join('')+'</row>').join('');
+    const cols=rows[0].map((_,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="24" customWidth="1"/>').join('');
+    return fflate.zipSync({
+      '[Content_Types].xml':enc.encode('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+types+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+types+'worksheet+xml"/></Types>'),
+      '_rels/.rels':enc.encode('<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+      'xl/workbook.xml':enc.encode('<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="明细" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+      'xl/_rels/workbook.xml.rels':enc.encode('<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+      'xl/worksheets/sheet1.xml':enc.encode('<worksheet xmlns="'+main+'"><cols>'+cols+'</cols><sheetData>'+data+'</sheetData></worksheet>')
+    },{level:3});
+  }
+  return {read,write,letters,check};
+})();
+;
+const Engine=(()=>{
+  const {check}=Sheets;
+  const aliases=new Map(['人员','员工姓名','人员姓名','职工姓名','名字'].map(v=>[v,'姓名']));
+  for(const v of ['员工编号','职工编号','员工工号','人员编码'])aliases.set(v,'工号');
+  for(const v of ['所属部门','部门名称','科室'])aliases.set(v,'部门');
+  function init(sheet){
+    const i=sheet.rows.findIndex(row=>row.v.filter(v=>v.trim()).length>=2);
+    sheet.head=i<0?0:i;
+    sheet.use=!sheet.hidden&&!sheet.issue&&sheet.rows.length>1;
+    sheet.names=names(sheet);
+    return sheet;
+  }
+  function names(s){
+    return (s.rows[s.head]?.v||[]).map(v=>aliases.get(v.trim())||v.trim());
+  }
+  function columns(sheets){
+    return [...new Set(sheets.filter(s=>s.use).flatMap(s=>s.names).filter(Boolean))];
+  }
+  function flatten(sheets){
+    const cols=columns(sheets),all=[];
+    check(cols.length<=100,'合并后超过 100 列，请减少文件或统一列名。');
+    for(const s of sheets.filter(s=>s.use)){
+      const label=s.file+' / '+s.name+'：';
+      check(!s.issue&&!s.hidden,label+'请改选可用工作表。');
+      check(s.names.every(n=>n.trim())&&new Set(s.names).size===s.names.length,label+'列名为空或重复，请在「检查工作表」中修改。');
+      const h=s.rows[s.head];
+      check(h&&s.head<s.rows.length-1,label+'请点“检查工作表”，选择写着姓名、工号等列名的那一行。');
+      for(const ref of s.merges||[]){
+        const end=Number(ref.match(/(\d+)$/)?.[1]);
+        const begin=Number(ref.match(/^[A-Z]+(\d+)/)?.[1]);
+        check(end<h.n||(s.skipped&&begin>s.rows[s.rows.length-1].n),label+'表头或明细有合并单元格，请先在副本拆开。');
+      }
+      const offsets=cols.map(c=>s.names.indexOf(c));
+      const records=s.rows.slice(s.head+1).map(({v,n},index)=>{
+        check(v.length<=s.names.length,label+'第 '+n+' 行比表头多出数据，请核对列名行。');
+        return {sheet:s,position:s.head+1+index,values:offsets.map(i=>v[i]??''),src:[s.file,s.name,String(n)]};
+      });
+      all.push({s,records});
+    }
+    check(all.length,'请先选择可用的工作表。');
+    check(all.reduce((a,t)=>a+t.records.length,0)*(cols.length+3)<=250000,'选中的内容超过 25 万格，请分批处理。');
+    return {cols,all};
+  }
+  function run(sheets,mode,field,word,exact,{second='',include=null}={}){
+    const {cols,all}=flatten(sheets);
+    const i=cols.indexOf(field);
+    const records=all.flatMap(t=>t.records);
+    const source=['来源文件','来源工作表','原始行号'].map(n=>{while(cols.includes(n))n='原'+n;return n});
+    const detail=rs=>rs.map(x=>[...x.values,...x.src]);
+    if(mode==='lookup'||mode==='merge'){
+      if(mode==='lookup'){
+        check(word.trim(),field?'请输入'+field+'。':'请输入要查的内容。');
+        if(i>=0)check(all.every(t=>t.s.names.includes(field)),'有表缺少「'+field+'」，请核对列名或改为全部列。');
+      }
+      const q=word.trim().toLowerCase();
+      const hit=records.filter(({values:v})=>mode==='merge'||(i<0?v:[v[i]]).some(x=>exact?x.trim().toLowerCase()===q:x.toLowerCase().includes(q)));
+      return {head:[...cols,...source],rows:detail(hit),label:mode==='lookup'?'找到 '+hit.length+' 条记录':'已合并 '+records.length+' 行',hits:hit,cols};
+    }
+    check(i>=0&&all.every(t=>t.s.names.includes(field)),'每张表都需要有这一列，请先检查工作表。');
+    if(mode==='split'){
+      const kept=include===null?cols:cols.filter(c=>include.has(c));
+      check(kept.length,'请至少选择一列要导出的内容。');
+      const indexes=kept.map(c=>cols.indexOf(c));
+      const groups=new Map();
+      for(const record of records){
+        const {values:v,src}=record;
+        const key=v[i];
+        check(key&&key.trim()===key,src[0]+' / '+src[1]+' 第 '+src[2]+' 行的“'+field+'”'+(key.trim()?'前后有空格，请去掉空格后再试。':'是空的，请填好后再拆分。'));
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(record);
+        check(groups.size<=100,'超过 100 组，请确认拆分列或分批操作。');
+      }
+      const entries=[...groups].map(([k,v],j)=>{
+        // An excluded group name must not reappear in the file name.
+        const suffix=kept.includes(field)?'_'+Array.from(k.replace(/[\x00-\x1f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g,'_')).slice(0,42).join(''):'';
+        return {key:k,hits:v,rows:v.map(r=>indexes.map(index=>r.values[index])),file:String(j+1).padStart(3,'0')+suffix+'.xlsx'};
+      });
+      return {head:['分组','行数','文件名'],rows:entries.map(e=>[e.key,String(e.rows.length),e.file]),entries,cols:kept,label:'已分成 '+entries.length+' 份，共 '+records.length+' 行'};
+    }
+    check(all.length===2,'请只选两张工作表，第一张是旧表，第二张是新表。');
+    check(all.every(t=>t.s.names.length===cols.length),'两张表的列名不一致，请点「检查工作表」统一名称再比较。');
+    check(!second||(cols.includes(second)&&second!==field),'请选两列不同的核对依据。');
+    const keys=second?[field,second]:[field],indices=keys.map(c=>cols.indexOf(c));
+    const [a,b]=all.map(t=>{
+      const map=new Map();
+      for(const r of t.records){
+        const id=indices.map(j=>r.values[j]);
+        const where=t.s.file+' / '+t.s.name+' 第 ';
+        id.forEach((value,j)=>check(value.trim()&&value.trim()===value,where+r.src[2]+' 行的“'+keys[j]+'”'+(!value.trim()?'是空的，请填好后再比较。':'前后有空格，请去掉空格后再比较。')));
+        // Compare tuples without concatenation or type conversion (007 and 7 differ).
+        const key=JSON.stringify(id),other=map.get(key);
+        if(other)check(false,where+other.src[2]+' 行和第 '+r.src[2]+' 行的“'+keys.join(' + ')+'”重复了。'+
+          (second?'请换一组能区分每条记录的列。':'再选一列一起核对，例如工号和月份。'));
+        map.set(key,r);
+      }
+      return map;
+    });
+    const rows=[];
+    const pairs=[];
+    let changes=0;
+    for(const key of new Set([...a.keys(),...b.keys()])){
+      const old=a.get(key),now=b.get(key);
+      const id=indices.map(j=>(old||now).values[j]);
+      if(!old||!now){pairs.push([old,now]);rows.push([old?'删除':'新增',...id,'整行','','',old?.src[2]||'',now?.src[2]||'']);changes++}
+      else{
+        let updated=false;
+        cols.forEach((c,j)=>{
+          if(old.values[j]!==now.values[j]){
+            pairs.push([old,now]);rows.push(['修改',...id,c,old.values[j],now.values[j],old.src[2],now.src[2]]);
+            updated=true;check(rows.length<=30000,'差异超过 3 万项，请分批比较。');
+          }
+        });
+        if(updated)changes++;
+      }
+    }
+    return {pairs,keys,head:['变化',...keys.map(c=>'核对依据 · '+c),'列名','原来','现在','旧表行号','新表行号'],rows,label:changes?'有 '+changes+' 条记录发生变化':'两张表的数据一致'};
+  }
+  function sum(result,col){
+    const i=result.cols.indexOf(col);
+    if(i<0||!result.hits.length)return '';
+    for(const dim of ['币种','币别','货币','单位','计价单位','金额单位']){
+      const j=result.cols.indexOf(dim);
+      if(j<0)continue;
+      const set=new Set(result.hits.map(x=>x.values[j].trim()));
+      if(set.size>1||set.has(''))return '币种或单位不同，或有空白，未合计';
+    }
+    const person=result.cols.indexOf('姓名'),code=result.cols.indexOf('工号');
+    if(person>=0&&code>=0){
+      const ids=new Map(),names=new Map();
+      for(const {values} of result.hits){
+        const p=values[person].trim(),k=values[code].trim();
+        if(!p||!k)return '姓名或工号没填全，未合计。请先补全原表。';
+        if(ids.has(p)&&ids.get(p)!==k)return '有同名员工，未合计。请改用工号查找。';
+        if(names.has(k)&&names.get(k)!==p)return '同一工号对应不同姓名，未合计。请核对原表。';
+        ids.set(p,k);names.set(k,p);
+      }
+    }
+    let n=0n;
+    for(const {values:v} of result.hits){
+      if(v.some(x=>/^(小计|总计|合计|汇总|共计)[:：]?$/.test(x.trim())))return '有小计或合计行，为避免重复计算，未合计';
+      const m=/^([+-]?)(\d{1,20})(?:\.(\d{1,2}))?$/.exec(v[i].trim());
+      if(!m)return '有空白或不是数字的内容，或小数超过两位，未合计';
+      n+=BigInt(m[2]+(m[3]||'').padEnd(2,'0'))*(m[1]==='-'?-1n:1n);
+    }
+    const v=n<0n?-n:n;
+    return (n<0n?'-':'')+(v/100n).toLocaleString('zh-CN')+'.'+String(v%100n).padStart(2,'0');
+  }
+  function byYear(result,col){
+    const buckets=new Map();
+    for(const row of result.hits){
+      const years=new Set();
+      result.cols.forEach((name,i)=>{
+        if(/^(年度|年份|所属年度|日期|月份|年月|发放日期|业务日期)$/.test(name)){
+          const m=/^((?:19|20)\d{2})(?:年|月|[-/.]|$)/.exec(row.values[i].trim());
+          if(m)years.add(m[1]);
+        }
+      });
+      if(!years.size)for(const name of row.src.slice(0,2)){
+        for(const m of name.matchAll(/(?:^|[^\d])((?:19|20)\d{2})(?=[^\d]|$)/g))years.add(m[1]);
+      }
+      const year=years.size===1?[...years][0]:'待核对';
+      if(!buckets.has(year))buckets.set(year,[]);
+      buckets.get(year).push(row);
+    }
+    return [...buckets].sort(([a],[b])=>a.localeCompare(b)).map(([year,hits])=>
+      [year,String(hits.length),sum({cols:result.cols,hits},col)]);
+  }
+  function demo(mode){
+    const people=[['007','林悦','财务部'],['008','陈岚','运营部'],['009','周帆','财务部'],['010','沈妍','采购部']];
+    return Array.from({length:mode==='lookup'?5:2},(_,i)=>{
+      const year=(mode==='lookup'?2022:2025)+i;
+      const rows=[{n:1,v:['工号',i%2?'人员':'姓名',i%2?'所属部门':'部门','月份','实发工资']}];
+      for(let month=1;month<=(mode==='compare'?1:12);month++){
+        for(const [id,name,dept] of people){
+          if(mode==='compare'&&id===(i?'010':'009'))continue;
+          rows.push({n:rows.length+1,v:[id,name,dept,mode==='compare'?'01':year+'年'+month+'月',String(7800+i*500+(Number(id)-7)*300)]});
+        }
+      }
+      if(mode==='compare')rows.push({n:rows.length+1,v:['007','林悦','财务部','02','8150']});
+      return init({file:year+'年工资表.xlsx',name:'工资明细',rows});
+    });
+  }
+  return {init,names,columns,run,sum,byYear,demo};
+})();
+;
+'use strict';
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+}
+function icon(id){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const use=document.createElementNS(svg.namespaceURI,'use');
+  use.setAttribute('href','#'+id);svg.setAttribute('aria-hidden','true');svg.append(use);return svg;
+}
+function button(title,fn,cls){
+  const b=el('button',title,cls);b.onclick=fn;return b;
+}
+function select(title,opts,current){
+  const node=el('select');node.setAttribute('aria-label',title);
+  for(const [value,label] of opts)node.add(new Option(String(label).slice(0,85),value));
+  if(current!==undefined)node.value=current;
+  return node;
+}
+const modes={
+  lookup:['跨表查找','从多份表里找人、查账','一次查遍多份表格','选择不同年份的明细表，按姓名、编号或关键词查找。','查找'],
+  merge:['合并表格','把每月明细接成一张表','把多份表格合成一份','列名相同就会排在一起，缺少的内容留空。每行都会标明出处。','预览合并'],
+  split:['按列拆分','选好要发的列，分组下载','一张表，按部门分成多份','选部门、门店或其他分组列，勾选要发的内容。可以只下载其中一份。','预览拆分'],
+  compare:['两表找不同','核对新增、删除和修改','看看两张表哪里变了','先加旧表，再加新表。工号有重复时，可用工号和月份一起核对。','开始比较']
+};
+const faq=[
+  ['公司表格会上传吗？','井井不会上传你的表格。查找、计算和导出都在这台设备上完成，打开网页后就可以断网使用。'],
+  ['WPS 表格可以直接用吗？','可以使用 WPS 另存的 .xlsx 或 .csv。原生 .et、旧版 .xls 和加密文件请先在 WPS 中另存为不加密的 .xlsx 副本。建议使用新版电脑端 Edge 或 Chrome，微信内打不开时请改用系统浏览器。'],
+  ['不同年份的列名不一样怎么办？','井井会把“人员”和“员工姓名”对应到“姓名”，把“员工编号”对应到“工号”。添加文件后点“检查工作表”，可以选择哪一行是表头，也能把意思相同的列改成同一个名字。'],
+  ['体验版有哪些限制？','一次最多选 60 个文件，共 60 张工作表。每个文件不超过 8 MB，合计不超过 24 MB。每张表最多 2 万行、100 列，一次最多处理 25 万个单元格。'],
+  ['哪些内容会一起算进去？','隐藏工作表不参与处理。选中表中的隐藏行也会计入。拆分时默认不导出识别到的隐藏列，查找、合并和比较仍会读取这些列。请在分享前核对内容。'],
+  ['工号重复，怎么核对两张表？','再选一列能区分记录的内容，例如月份。请用两张表里都不会变的列。要核对的金额不要用来配对，否则金额改动会显示成删除和新增。'],
+  ['导出后，原来的格式还在吗？','原文件不变。井井会另存一份新表，数字也按文字保存，不保留原来的样式和公式。查找和合并的结果会标明每条记录来自哪个文件、哪张表、第几行。'],
+  ['怎么核对合计？','先看工号，确认没有把同名的人算在一起。重复的行也会算进去。请确认单位和币种一致，金额的小数部分不超过两位。']
+];
+const info={
+  privacy:['文件留在你的设备上',faq[0][1],'清空工作区或关闭网页后，井井不会保留表格内容。原文件和已下载的结果仍在你的设备上。','如果下载文件夹开启了云同步，导出的文件可能会自动同步到云端。'],
+  help:['常见问题',...faq.flat()],
+  about:['关于井井','少点一下，专注于减少日常办公里的重复操作。井井是我们的表格助手，为财务、人事和行政同事整理跨文件明细。','当前是网页体验版，支持查找、合并、拆分和比较。试用示例均为虚构数据。']
+};
+for(const [q,a] of faq){
+  const entry=el('details');entry.append(el('summary',q),el('p',a));$('answers').append(entry);
+}
+function modal(title,paragraphs,decision){
+  const d=$('modal');
+  d.querySelector('h2').textContent=title;
+  $('detail').replaceChildren(...paragraphs.map((s,i)=>el(title===info.help[0]&&i%2===0?'h3':'p',s)));
+  $('close').textContent=decision?'取消':'知道了';
+  $('close').onclick=()=>d.close();
+  if(decision)$('detail').append(button('确认清空',()=>{d.close();decision()},'ghost'));
+  d.showModal();d.scrollTop=0;
+}
+document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{
+  const [title,...lines]=info[b.dataset.info];modal(title,lines);
+});
+let mode='lookup',sheets=[],demo=false,result=null,page=0,busy=false,version=0;
+let splitSelection=null,splitSources=new WeakMap();
+const chosenFields=new Map();
+const tabs={};
+const exampleSheets=Engine.demo('lookup');
+let selectedPerson='林悦';
+function preview(name){
+  selectedPerson=name;
+  const data=Engine.run(exampleSheets,'lookup','姓名',name,true);
+  $('caption').textContent=name+' · '+data.rows.length+' 笔实发合计';
+  $('amount').textContent='¥ '+Engine.sum(data,'实发工资');
+  for(const b of $('people').children)b.setAttribute('aria-pressed',String(b.textContent===name));
+  const years=Engine.byYear(data,'实发工资');
+  const amount=s=>Number(s.replaceAll(',',''));
+  const max=Math.max(...years.map(r=>amount(r[2])));
+  $('chart').replaceChildren();
+  for(const [year,,total] of years){
+    const line=el('div'),bar=el('progress');
+    bar.max=max;bar.value=amount(total);bar.setAttribute('aria-label',year+' 年');
+    line.append(el('span',year),bar,el('b',total));$('chart').append(line);
+  }
+}
+for(const name of ['林悦','陈岚','周帆'])$('people').append(button(name,()=>preview(name)));
+preview(selectedPerson);
+for(const [key,[label,desc]] of Object.entries(modes)){
+  const b=button('',()=>openStudio(key),'tile');
+  b.append(icon(key),el('b',label),el('span',desc),icon('go'));$('choices').append(b);
+  const t=button(label,()=>{if(!busy&&key!==mode)openStudio(key,demo)});
+  t.prepend(icon(key));$('tabs').append(t);tabs[key]=t;
+}
+function status(text=''){$('status').textContent=text}
+function invalidate(){
+  clearPreview();
+  result=null;page=0;$('results').hidden=true;
+  for(const id of ['grid','metrics','summary','pager','fine','yearly'])$(id).replaceChildren();
+  status();
+}
+function reset(){
+  version++;busy=false;sheets=[];demo=false;splitSelection=null;invalidate();
+  splitSources=new WeakMap();chosenFields.clear();
+  for(const id of ['controls','settings','scope','count'])$(id).replaceChildren();
+  $('files').value='';$('settings').hidden=true;$('drop').hidden=false;$('work').hidden=true;
+}
+function clearThen(fn){
+  if(!demo&&sheets.length)modal('从网页移除所有表格？',['还没导出的结果会一起清空。原文件和已下载的结果不会被删除。'],()=>{reset();fn()});
+  else{reset();fn()}
+}
+function openStudio(key,example=false){
+  mode=key;invalidate();
+  $('landing').hidden=true;$('studio').hidden=false;document.body.classList.add('active');
+  $('home').hidden=false;$('home').textContent='井井首页';
+  for(const k in tabs)tabs[k].setAttribute('aria-pressed',String(k===key));
+  $('title').textContent=modes[key][2];$('guide').textContent=modes[key][3];
+  if(example){reset();demo=true;sheets=Engine.demo(mode)}
+  if(sheets.length){
+    render();
+    if(example)run();
+  }
+  window.scrollTo(0,0);
+}
+function home(){
+  if($('studio').hidden){window.scrollTo(0,0);return}
+  clearThen(()=>{
+    $('landing').hidden=false;$('studio').hidden=true;document.body.classList.remove('active');
+    $('home').hidden=true;window.scrollTo(0,0);
+  });
+}
+$('home').onclick=home;
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>openStudio(b.dataset.mode));
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>openStudio(b.dataset.demo,true));
+$('sample').onclick=()=>openStudio(mode,true);
+$('pick').onclick=$('more').onclick=()=>{if(!busy)$('files').click()};
+$('clear').onclick=()=>clearThen(()=>openStudio(mode));
+$('files').onchange=e=>{const list=[...e.target.files];e.target.value='';load(list)};
+window.addEventListener('pagehide',()=>{reset();$('modal').close()});
+document.addEventListener('dragover',e=>{e.preventDefault();if(!$('studio').hidden)document.body.classList.add('drag')});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+document.addEventListener('drop',e=>{
+  e.preventDefault();document.body.classList.remove('drag');
+  if($('studio').hidden)openStudio('lookup');
+  load([...e.dataTransfer.files]);
+});
+const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function load(files){
+  if(busy||!files.length)return;
+  if(demo)reset();
+  const stamp=++version;
+  busy=true;invalidate();
+  let file;
+  try{
+    const old=new Map(sheets.map(s=>[s.file,s.bytes]));
+    Sheets.check(files.length+old.size<=60,'每次最多选择 60 份文件。');
+    const next=sheets.slice();
+    let cells=next.reduce((n,s)=>n+s.rows.reduce((m,r)=>m+r.v.length,0),0);
+    for(file of files){
+      Sheets.check(!old.has(file.name),'有同名文件，请先改名或移除重复的文件。');
+      old.set(file.name,file.size);
+      Sheets.check([...old.values()].reduce((a,b)=>a+b,0)<=24*1024*1024,'文件合计超过 24 MB，请分批处理。');
+      status('正在本机读取 '+file.name);await pause();
+      if(version!==stamp)return;
+      const tables=await Sheets.read(file);
+      if(version!==stamp)return;
+      for(const s of tables){
+        cells+=s.rows.reduce((n,r)=>n+r.v.length,0);
+        Sheets.check(next.length<60&&cells<=260000,'工作表或单元格过多，请分批处理。');
+        next.push(Engine.init({...s,bytes:file.size}));
+      }
+    }
+    sheets=next;status();
+    $('settings').hidden=!sheets.some(s=>s.issue||s.hidden||!s.use||s.skipped||s.hiddenRows||s.hiddenCols?.size);
+    render();
+  }catch(e){
+    if(version===stamp)status((file?file.name+'：':'')+(e.message&&/[\u3400-\u9fff]/.test(e.message)?e.message:'读取失败，请在 WPS 中另存为 .xlsx 后再试。')+' 这次选择的文件都没有加入。');
+  }finally{if(stamp===version)busy=false}
+}
+function render(){
+  invalidate();
+  if(!sheets.length){reset();return}
+  $('drop').hidden=true;$('work').hidden=false;
+  $('more').textContent=demo?'换成我的表格':'添加表格';
+  settings();controls();
+}
+function settings(){
+  const container=$('settings');
+  container.replaceChildren();
+  $('manage').textContent=container.hidden?'检查工作表':'收起设置';
+  if(container.hidden)return;
+  for(const [i,s] of sheets.entries()){
+    const box=el('div',undefined,'sheet'),bar=el('div',undefined,'row space');
+    const mark=el('input');mark.type='checkbox';mark.checked=s.use;
+    mark.disabled=!!(s.hidden||s.issue||s.rows.length<2);
+    const title=el('label');title.append(mark,el('b',s.file+' / '+s.name));
+    mark.onchange=()=>{s.use=mark.checked;render()};
+    const actions=el('div',undefined,'actions');
+    if(i>0)actions.append(button('上移',()=>{sheets.splice(i,1);sheets.splice(i-1,0,s);render()}));
+    actions.append(button('移除',()=>{sheets.splice(i,1);render()}));
+    bar.append(title,actions);box.append(bar);
+    if(mark.disabled)box.append(el('p',s.hidden?'隐藏工作表，未选用':s.issue||'没有找到数据行，请确认表头下方有明细。'));
+    if(s.use){
+      const choices=s.rows.slice(0,50).map((r,j)=>[j,'第 '+r.n+' 行 · '+r.v.join(' / ').slice(0,70)]);
+      const header=select('列名所在行',choices,s.head);
+      header.onchange=()=>{s.head=+header.value;s.names=Engine.names(s);render()};
+      const row=el('div',undefined,'row');row.append('表头在',header);
+      if(s.hiddenRows)row.append('含隐藏行，将一并处理');
+      if(s.hiddenCols?.size)row.append('含隐藏列，拆分时默认不导出');
+      if(s.skipped)row.append(s.skipped);
+      box.append(row);
+      const map=el('div',undefined,'row mapping');
+      s.names.forEach((name,k)=>{
+        const input=el('input');input.autocomplete='off';input.spellcheck=false;input.value=name;input.maxLength=100;
+        input.oninput=()=>{s.names[k]=input.value.trim();invalidate();controls()};
+        const label=el('label',Sheets.letters(k+1)+(s.hiddenCols?.has(k)?'（隐藏）':'')+' · '+(s.rows[s.head].v[k]||'空列').slice(0,25));label.append(input);map.append(label);
+      });
+      box.append(map);
+    }
+    container.append(box);
+  }
+}
+$('manage').onclick=()=>{$('settings').hidden=!$('settings').hidden;settings();describeSheets()};
+function describeSheets(){
+  const active=sheets.filter(s=>s.use);
+  $('count').textContent=(demo?'示例 · ':'')+(active.length?'已选 '+active.length+' 张工作表':'还没有选中工作表');
+  const scope=active.map(s=>s.file+' / '+s.name);
+  $('scope').textContent=mode==='compare'&&scope.length===2?'旧表：'+scope[0]+'　→　新表：'+scope[1]:
+    scope.slice(0,2).join('、')+(scope.length>2?' 等 '+scope.length+' 张表':'');
+  const canSelect=sheets.some(s=>!s.hidden&&!s.issue&&s.rows.length>1);
+  if(!canSelect){$('count').textContent='这些表暂时不能用';$('scope').textContent=$('settings').hidden?'点“检查工作表”查看原因。':'请按下面的提示处理，或点“添加表格”换一份。';return}
+  if(active.length<sheets.length)$('scope').append((active.length?'。另有 '+(sheets.length-active.length)+' 张表未参与处理。':'')+($('settings').hidden?'点“检查工作表”查看原因或重新勾选。':'请查看下方各张表的说明，勾选需要的表。'));
+  if(mode==='compare'&&active.length===1)$('scope').append('　还差一张表，请添加或勾选另一张表。');
+  if(mode==='compare'&&active.length>2)$('scope').append('　请只勾选旧表和新表。');
+  if(active.some(s=>s.hiddenRows))$('scope').append('　含隐藏行，将一并处理。');
+  if(mode!=='split'&&active.some(s=>s.hiddenCols?.size))$('scope').append('　含隐藏列，将一并处理。');
+  if(!demo&&active.some(s=>s.head||s.names.some((n,i)=>n!==s.rows[s.head]?.v[i])))$('scope').append(($('settings').hidden?'　已对齐列名，可点“检查工作表”调整。':'　可以在下方修改列名。'));
+}
+function splitOptions(active,cols,submit){
+  const hidden=new Set(active.flatMap(s=>s.names.filter((_,i)=>s.hiddenCols?.has(i))));
+  // Track each approved source position too. A renamed column must not inherit
+  // permission from a different sheet just because their new display names match.
+  const visible=cols.filter(c=>!hidden.has(c));
+  const changed=new Set();
+  for(const s of active){
+    const prior=splitSources.get(s);
+    s.names.forEach((c,i)=>{
+      if(prior&&(s.head!==prior.head||prior.names[i]!==c))changed.add(c);
+    });
+    splitSources.set(s,{head:s.head,names:[...s.names]});
+  }
+  splitSelection=new Set(visible.filter(c=>!changed.has(c)&&(!splitSelection||splitSelection.has(c))));
+  const panel=el('details'),summary=el('summary'),list=el('div',undefined,'row');
+  panel.id='splitOptions';
+  const note=el('p',(changed.size?'表头已调整，请重新勾选变动的列。':'')+(hidden.size?'原表中有隐藏列，默认不导出。':'')+'请逐列核对后再分享。','minor');
+  const update=()=>{
+    invalidate();
+    submit.disabled=!splitSelection.size;
+    summary.textContent='导出哪些列？  已选 '+splitSelection.size+' / '+cols.length+' 列';
+  };
+  const boxes=cols.map(c=>{
+    const label=el('label'),box=el('input');box.type='checkbox';box.checked=splitSelection.has(c);
+    box.onchange=()=>{if(box.checked)splitSelection.add(c);else splitSelection.delete(c);update()};
+    label.append(box,c+(hidden.has(c)?'（原表隐藏）':''));
+    list.append(label);return box;
+  });
+  function choose(values){
+    splitSelection=new Set(values);
+    boxes.forEach((box,i)=>box.checked=splitSelection.has(cols[i]));update();
+  }
+  panel.append(summary,note,button('选中可见列',()=>choose(visible)),button('清空选择',()=>choose([])),list);
+  panel.open=!!hidden.size||cols.length<=8||splitSelection.size!==cols.length;
+  update();return panel;
+}
+function controls(){
+  describeSheets();
+  const active=sheets.filter(s=>s.use),cols=Engine.columns(sheets);
+  const c=$('controls');c.replaceChildren();c.hidden=!active.length;if(!active.length)return;
+  const opts=cols.map(n=>[n,n]);
+  const submit=button(modes[mode][4],run,'primary');submit.id='run';submit.disabled=!active.length;
+  if(mode!=='merge'){
+    const lookup=mode==='lookup';
+    if(lookup)opts.unshift(['','全部列']);
+    const guess=(mode==='split'?['部门','门店','客户','供应商']:lookup?['姓名']:['工号','订单号','单据号','编号']).find(x=>cols.includes(x));
+    const previous=chosenFields.get(mode);
+    const field=select('选择列',opts,previous?.field??guess??(lookup?'':cols[0]));field.id='field';
+    const remember=()=>chosenFields.set(mode,{field:field.value,second:$('second')?.value});
+    field.onchange=()=>{remember();invalidate()};
+    if(previous&&!cols.includes(previous.field)&&!lookup){
+      field.add(new Option('请重新选择列',''),0);field.value='';
+    }
+    c.append(mode==='split'?'按这一列拆分':lookup?'查找范围':'核对依据',field);
+    if(mode==='compare'){
+      const second=select('第二列核对依据',[['','只用第一列'],...opts],previous?.second??(demo?'月份':''));
+      second.id='second';
+      // A lost second key must never silently reduce a two-column join to one.
+      const missing=new Option('请重新选择第二列','');
+      missing.disabled=true;
+      function syncKeys(){
+        if(second.selectedIndex<0||(second.value&&second.value===field.value)){
+          if(!missing.parentNode)second.add(missing);
+          missing.selected=true;
+        }
+        for(const o of second.options)o.disabled=o===missing||!!o.value&&o.value===field.value;
+        submit.disabled=!field.value||missing.selected;
+        const prior=chosenFields.get(mode);
+        chosenFields.set(mode,{field:field.value,second:missing.selected?prior?.second:second.value});
+        invalidate();
+      }
+      field.onchange=second.onchange=syncKeys;
+      c.append(second);
+      syncKeys();
+      if(active.length===2)c.append(button('交换新旧表',()=>{
+        const a=sheets.indexOf(active[0]),b=sheets.indexOf(active[1]);
+        [sheets[a],sheets[b]]=[sheets[b],sheets[a]];
+        invalidate();settings();describeSheets();
+      },'ghost'));
+    }
+    if(mode==='split'){remember();c.append(splitOptions(active,cols,submit))}
+    if(lookup){
+      const word=el('input');word.type='search';const hint=()=>{word.placeholder=field.value?'输入'+field.value:'输入要查的内容';word.setAttribute('aria-label',word.placeholder)};
+      hint();field.onchange=()=>{hint();invalidate()};word.id='word';word.autocomplete='off';word.spellcheck=false;
+      if(demo)word.value=selectedPerson;
+      word.oninput=invalidate;word.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)run()};
+      const exact=el('input');exact.type='checkbox';exact.checked=true;exact.id='exact';exact.onchange=invalidate;
+      const lab=el('label');lab.append(exact,' 完全匹配');c.append(word,lab);
+    }
+  }
+  c.append(submit);
+}
+function run(){
+  if(busy)return;
+  invalidate();
+  try{
+    result=Engine.run(sheets,mode,$('field')?.value,$('word')?.value||'',!!$('exact')?.checked,{second:$('second')?.value,include:splitSelection});
+    $('results').hidden=false;
+    $('summary').textContent=result.label;
+    $('export').querySelector('span').textContent=result.entries?'下载压缩包':'导出 Excel';
+    $('inspect').hidden=$('export').hidden=$('fine').hidden=!result.rows.length;
+    $('fine').textContent=result.entries?'每份表导出 '+result.cols.length+' 列。'+(result.cols.includes($('field').value)?'':'分组列未导出，文件名仅保留序号。')+'压缩包包含所有分组，发给单个部门请点“单独下载”。':'';
+    $('fine').append('导出为新表，数字按文字保存，不保留格式和公式。');
+    if(result.hits?.length){
+      const measures=result.cols.filter(c=>/金额|工资|奖金|收入|支出|费用|货款|余额|应付|实付|销售额/.test(c));
+      const pick=select('选一列合计',[['','不合计'],...result.cols.filter(c=>!/(编号|工号|编码|单号|代码|电话|账号|年份|年度)$/.test(c)).map(c=>[c,c])],measures.length===1?measures[0]:'');
+      const value=el('strong');
+      pick.onchange=()=>{
+        value.textContent=Engine.sum(result,pick.value);
+        $('yearly').replaceChildren();
+        if(mode!=='lookup')return;
+        const years=Engine.byYear(result,pick.value);
+        if(years.length<2)return;
+        const d=el('details'),scroll=el('div',undefined,'years'),table=el('table');
+        d.open=years.length<=5;
+        d.append(el('summary','按年汇总'));
+        for(const [index,row] of [['年份','明细行数',pick.value||'合计'],...years].entries()){
+          const tr=el('tr');
+          for(const text of (pick.value?row:row.slice(0,2)))tr.append(el(index?'td':'th',text));
+          table.append(tr);
+        }
+        scroll.append(table);d.append(scroll,el('p','先看表里的年份或日期，找不到再看文件名和工作表名。','minor'));
+        $('yearly').append(d);
+      };
+      if(pick.options.length>1)$('metrics').append('选择要合计的列',pick,value);pick.onchange();
+      $('fine').append(' 重复的记录也会计入合计。');
+    }
+    draw();
+  }catch(e){status(e.message)}
+}
+function draw(){
+  const table=el('table'),head=el('thead'),tr=el('tr');
+  for(const v of result.head)tr.append(el('th',v));
+  if(result.entries)tr.append(el('th','只下载这一组'));
+  head.append(tr);table.append(head);
+  const body=el('tbody');
+  for(const [offset,row] of result.rows.slice(page*30,page*30+30).entries()){
+    const tr=el('tr');
+    for(const v of row){const td=el('td',v);td.title=v;tr.append(td)}
+    tr.className='inspectRow';
+    tr.onclick=()=>openPreview(page*30+offset);
+    if(result.entries){
+      const entry=result.entries[page*30+offset],td=el('td');
+      const one=button('单独下载',event=>{event.stopPropagation();download(entry)},'ghost');
+      one.setAttribute('aria-label','单独下载 '+entry.key+' · '+entry.file);
+      td.append(one);tr.append(td);
+    }
+    tr.title='点击查看前后对照';
+    body.append(tr);
+  }
+  table.append(body);
+  $('grid').hidden=!result.rows.length&&mode==='compare';
+  if(result.rows.length)$('grid').replaceChildren(table);
+  else if(mode==='lookup'){
+    const exact=$('exact'),field=$('field');
+    $('summary').textContent='没找到“'+$('word').value.trim().slice(0,40)+'”';
+    $('grid').replaceChildren(el('p',exact.checked?'目前只找内容完全相同的单元格。':field.value?'试试在所有列里查找。':'请检查输入的内容，或换个更短的关键词。'));
+    if(exact.checked)$('grid').append(button('查找包含这些字的记录',()=>{exact.checked=false;run()},'ghost'));
+    if(field.value)$('grid').append(button('查全部列',()=>{field.value='';field.onchange();run()},'ghost'));
+  }
+  $('grid').scrollTop=0;
+  const pages=Math.ceil(result.rows.length/30);
+  $('pager').parentElement.hidden=pages<=1;
+  $('pager').textContent=pages?'第 '+(page+1)+' / '+pages+' 页':'';
+  $('previous').disabled=page===0;$('next').disabled=page+1>=pages;
+}
+$('previous').onclick=()=>{if(page){page--;draw()}};
+$('next').onclick=()=>{if((page+1)*30<result.rows.length){page++;draw()}};
+$('export').onclick=()=>download();
+function download(entry){
+  if(!result)return;
+  try{
+    const zip=!entry&&result.entries;
+    const writeGroup=e=>Sheets.write([result.cols,...e.rows]);
+    const bytes=entry?writeGroup(entry):zip?fflate.zipSync(Object.fromEntries(zip.map(e=>[e.file,writeGroup(e)])),{level:0}):Sheets.write([result.head,...result.rows]);
+    const a=el('a');a.download=entry?.file||'井井_'+modes[mode][0]+(zip?'.zip':'.xlsx');
+    const url=URL.createObjectURL(new Blob([bytes],{type:zip?'application/zip':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }catch(e){status('导出未完成，请减少行数后重试。')}
+}
+
+$('brandHome').onclick=e=>{
+  if($('brandHome').getAttribute('href')==='#'){e.preventDefault();home();return}
+  if(!demo&&sheets.length){
+    e.preventDefault();
+    clearThen(()=>location.href='index.html');
+  }
+};
+function restorePage(){
+  if(location.hash==='#demo')openStudio('lookup',true);
+  else if(Object.hasOwn(modes,location.hash.slice(1)))openStudio(location.hash.slice(1));
+  else home();
+}
+addEventListener('pageshow',e=>{if(e.persisted||location.hash)restorePage()});
+;
+// Keep no extra copies of user tables after leaving the review.
+let reviewState;
+function clearPreview(){
+  $('review').close();
+  reviewState=null;
+  $('reviewTitle').textContent='前后对照';
+  for(const key of ['pair','reviewOptions','reviewNote','hitNumber'])$(key).replaceChildren();
+}
+$('endReview').onclick=clearPreview;
+$('review').oncancel=clearPreview;
+$('inspect').onclick=()=>openPreview(page*30);
+$('prevHit').onclick=()=>showHit(reviewState.index-1);
+$('nextHit').onclick=()=>showHit(reviewState.index+1);
+
+function openPreview(offset){
+  if(!result?.rows.length)return;
+  const state=reviewState={group:result.entries?offset:0};
+  const tools=$('reviewOptions');
+  tools.replaceChildren();
+  if(result.entries){
+    const group=select('查看拆分后的文件',result.entries.map((e,i)=>[i,e.file+' · '+e.key]),offset);
+    group.onchange=()=>{state.group=Number(group.value);showHit(0)};
+    tools.append('查看分组',group);
+  }
+  if(!result.pairs){
+    state.source=select('跳到原表',[],undefined);
+    state.source.onchange=()=>showHit(+state.source.value);
+    tools.append('跳到原表',state.source);
+  }
+  const size=select('缩放',[['normal','100%'],['large','125%'],['larger','150%']],'normal');
+  size.onchange=()=>{$('pair').className=size.value;showHit(state.index)};
+  $('pair').className='normal';
+  tools.append(size);
+  $('review').showModal();
+  showHit(result.entries?0:offset);
+}
+function sheetFor(hit){
+  return hit.sheet;
+}
+function showHit(index){
+  const state=reviewState;
+  const group=result.entries?.[state.group];
+  const hits=group?.hits||result.hits||result.pairs;
+  if(!hits||index<0||index>=hits.length)return;
+  state.index=index;
+  $('prevHit').disabled=index===0;
+  $('nextHit').disabled=index===hits.length-1;
+  $('hitNumber').textContent=(index+1)+' / '+hits.length;
+  const panes=$('pair');
+  panes.replaceChildren();
+  function pane(title,note,head,rows,focus,changed,action){
+    const side=el('section'),scroll=el('div',undefined,'sheetScroll');
+    side.append(el('h3',title),el('p',note));
+    panes.append(side);
+    if(!head)return;
+    const table=el('table'),top=el('thead'),line=el('tr'),body=el('tbody');
+    for(const v of ['行号',...head])line.append(el('th',v));
+    if(!result.pairs)head.forEach((_,j)=>{if(changed(j))line.children[j+1].className='renamed'});
+    top.append(line);
+    let selected;
+    for(const [i,n,data] of rows){
+      const tr=el('tr');
+      if(i===focus){selected=tr;tr.className='focused'}
+      tr.append(el('td',n));
+      head.forEach((v,j)=>{
+        const td=el('td',data[j]??'');
+        if(result.pairs&&i===focus&&changed(j))td.className='changed';
+        tr.append(td);
+      });
+      if(action){tr.classList.add('inspectRow');tr.onclick=()=>action(i)}
+      body.append(tr);
+    }
+    table.append(top,body);scroll.append(table);side.append(scroll);
+    if(selected){
+      scroll.scrollTop=Math.max(0,selected.offsetTop-top.offsetHeight-4);
+      const first=selected.querySelector('.changed');
+      if(first&&first.offsetLeft+first.offsetWidth>scroll.clientWidth)scroll.scrollLeft=first.offsetLeft-selected.firstChild.offsetWidth;
+    }
+  }
+  function original(hit,title,changed){
+    if(!hit){pane(title,'这张表里没有这条记录');return}
+    const s=sheetFor(hit);
+    const pos=hit.position;
+    const start=Math.max(s.head+1,pos-12);
+    const rows=s.rows.slice(start,pos+13).map(({n,v},i)=>[start+i,n,v]);
+    pane(title,s.file+' · '+s.name+' · 第 '+hit.src[2]+' 行',s.rows[s.head].v,rows,pos,changed);
+  }
+  if(result.pairs){
+    const [left,right]=hits[index],r=result.rows[index];
+    const changedColumn=r[1+result.keys.length];
+    $('reviewTitle').textContent='两表对照 · '+r[0]+' · '+result.keys.map((k,i)=>k+' '+r[i+1]).join(' / ');
+    const mark=hit=>j=>!left||!right||sheetFor(hit).names[j]===changedColumn;
+    original(left,'旧表',mark(left));
+    original(right,'新表',mark(right));
+    $('reviewNote').textContent=left&&right?'本次核对「'+changedColumn+'」的变化。':'核对整行内容。';
+  }else{
+    if(state.last!==hits){
+      state.last=hits;
+      state.first=new Map();
+      state.source.replaceChildren();
+      hits.forEach((hit,i)=>{
+        const s=sheetFor(hit);
+        if(!state.first.has(s)){
+          state.first.set(s,i);
+          state.source.add(new Option(s.file+' · '+s.name,i));
+        }
+      });
+    }
+    const hit=hits[index],s=sheetFor(hit),before=s.rows[s.head].v;
+    state.source.value=state.first.get(s);
+    $('reviewTitle').textContent=modes[mode][0]+' · 前后对照';
+    original(hit,'原表',j=>s.names[j]!==before[j]);
+    const start=Math.max(index-12,0);
+    const data=group||result;
+    const rows=data.rows.slice(start,index+13).map((v,i)=>[start+i,start+i+2,v]);
+    pane('处理后',(group?group.file:'导出明细')+' · 第 '+(index+2)+' 行',group?result.cols:result.head,rows,index,
+      j=>j<result.cols.length&&before[s.names.indexOf(result.cols[j])]!==result.cols[j],showHit);
+    $('reviewNote').textContent='绿色标出同一条记录，浅黄表头表示列名有调整。这里只对照数据。';
+  }
+}
+;// Only fixed choices enter the draft. Never read the file, results, search text or URL parameters.
+(()=>{
+  const get=id=>document.getElementById('trial'+id);
+  const dialog=get('Feedback'),task=get('Task'),stage=get('Stage'),again=get('Return');
+  const price=get('Price'),draft=get('Text'),copy=get('Copy'),state=get('State');
+  let revision=0;
+  function note(){
+    const qi=['space','repeat','tail'].includes(task.value);
+    const link=get('Note');
+    link.hidden=!stage.value;
+    link.href='https://www.xiaohongshu.com/explore/'+(qi?'6b291b97000000001201ca59':'6b30fe11000000000b03b45d');
+    link.textContent='到小红书「'+(qi?'齐齐':'井井')+'」笔记留言 ↗';
+  }
+  function reset(){
+    revision++;
+    task.selectedIndex=stage.selectedIndex=again.selectedIndex=0;
+    price.checked=false;draft.value='';copy.disabled=true;state.textContent='';
+    note();
+  }
+  function refresh(){
+    revision++;state.textContent='';copy.disabled=!stage.value;
+    note();
+    draft.value=stage.value?task.selectedOptions[0].text+'。'+stage.value+'。下个月是否继续用？'+again.value+'。'+(price.checked?'想了解价格。':''):'';
+  }
+  for(const field of [task,stage,again,price])field.addEventListener('change',refresh);
+  for(const trigger of document.querySelectorAll('[data-feedback]')){
+    trigger.onclick=()=>{
+      reset();
+      if(document.getElementById('studio')){
+        task.value=document.getElementById('studio').hidden?'lookup':mode;
+      }else if(document.getElementById('intentTitle')){
+        const action=document.querySelector('#plans [aria-pressed=true]')?.dataset.action||location.hash.slice(1);
+        task.value=['repeat','tail'].includes(action)?action:'space';
+      }
+      dialog.showModal();dialog.scrollTop=0;
+    };
+  }
+  get('Close').onclick=()=>dialog.close();
+  dialog.addEventListener('close',reset);
+  window.addEventListener('pagehide',()=>{dialog.close();reset()});
+  copy.onclick=async()=>{
+    const current=revision;
+    if(!draft.value)return;
+    try{
+      await navigator.clipboard.writeText(draft.value);
+      if(current===revision)state.textContent='已复制，还未发送。请到小红书粘贴留言。';
+    }catch{
+      if(current!==revision)return;
+      draft.focus();draft.select();
+      state.textContent='请按 Ctrl+C 或长按复制，再到小红书留言。';
+    }
+  };
+})();</script></body></html>

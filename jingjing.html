@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-F+tNgL7Gq4xJtUBuWU41fkSxVTRAXq6D0QDniZgE3+g='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-jy0jWAgOx24wZXlmKHsx/XFR0McQifzlTZa5c6E5zWI='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="少点一下出品的井井表格助手，支持跨文件查找、合并、拆分与比较。浏览器本机处理，无需安装。">
@@ -525,7 +525,17 @@ const Sheets = (()=>{
     const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     const pkg='http://schemas.openxmlformats.org/package/2006/relationships';
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
-    const data=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+letters(j+1)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+escape(v)+'</t></is></c>').join('')+'</row>').join('');
+    // Convert only recognized money columns. Never infer IDs or formulas from cell contents.
+    const money=rows[0].map(name=>/^(?:(?:实发|应发|基本|税前|税后|月)?工资|(?:实发|应发|合计|订单|支付|应付|实付|应收|实收|报销|含税|未税|总)?金额|奖金|收入|支出|费用|货款|余额|应付|实付|销售额)(?:[（(](?:元|人民币|人民币元|CNY)[）)])?$/i.test(String(name).trim()));
+    const data=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>{
+      const ref=letters(j+1)+(i+1),raw=String(v).trim();
+      // Excel preserves at most 15 significant digits. Keep leading zeros and ambiguous values intact.
+      if(i && money[j] && /^[+-]?(?:0|[1-9]\d{0,14})(?:\.\d{1,2})?$/.test(raw)
+          && raw.replace(/^[+-]|\./g,'').length<=15){
+        return '<c r="'+ref+'" t="n"><v>'+raw.replace(/^\+/,'')+'</v></c>';
+      }
+      return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+escape(v)+'</t></is></c>';
+    }).join('')+'</row>').join('');
     const cols=rows[0].map((_,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="24" customWidth="1"/>').join('');
     return fflate.zipSync({
       '[Content_Types].xml':enc.encode('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+types+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+types+'worksheet+xml"/></Types>'),
@@ -758,7 +768,7 @@ const faq=[
   ['体验版有哪些限制？','一次最多选 60 个文件，共 60 张工作表。每个文件不超过 8 MB，合计不超过 24 MB。每张表最多 2 万行、100 列，一次最多处理 25 万个单元格。'],
   ['哪些内容会一起算进去？','隐藏工作表不参与处理。选中表中的隐藏行也会计入。拆分时默认不导出识别到的隐藏列，查找、合并和比较仍会读取这些列。请在分享前核对内容。'],
   ['工号重复，怎么核对两张表？','再选一列能区分记录的内容，例如月份。请用两张表里都不会变的列。要核对的金额不要用来配对，否则金额改动会显示成删除和新增。'],
-  ['导出后，原来的格式还在吗？','原文件不变。井井会另存一份新表，数字也按文字保存，不保留原来的样式和公式。查找和合并的结果会标明每条记录来自哪个文件、哪张表、第几行。'],
+  ['导出后，原来的格式还在吗？','原文件不变。井井会另存一份新表，常见金额列中的标准金额可直接求和，工号等按文字保存，不保留原来的样式和公式。查找和合并的结果会标明每条记录来自哪个文件、哪张表、第几行。'],
   ['怎么核对合计？','先看工号，确认没有把同名的人算在一起。重复的行也会算进去。请确认单位和币种一致，金额的小数部分不超过两位。']
 ];
 const info={
@@ -1058,7 +1068,7 @@ function run(){
     $('export').querySelector('span').textContent=result.entries?'下载压缩包':'导出 Excel';
     $('inspect').hidden=$('export').hidden=$('fine').hidden=!result.rows.length;
     $('fine').textContent=result.entries?'每份表导出 '+result.cols.length+' 列。'+(result.cols.includes($('field').value)?'':'分组列未导出，文件名仅保留序号。')+'压缩包包含所有分组，发给单个部门请点“单独下载”。':'';
-    $('fine').append('导出为新表，数字按文字保存，不保留格式和公式。');
+    $('fine').append('导出为新表，常见金额列中的标准金额按数值保存，其他内容保留为文字，不保留格式和公式。');
     if(result.hits?.length){
       const measures=result.cols.filter(c=>/金额|工资|奖金|收入|支出|费用|货款|余额|应付|实付|销售额/.test(c));
       const pick=select('选一列合计',[['','不合计'],...result.cols.filter(c=>!/(编号|工号|编码|单号|代码|电话|账号|年份|年度)$/.test(c)).map(c=>[c,c])],measures.length===1?measures[0]:'');

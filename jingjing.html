@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-8ZoxemVpooZdvWXKiN2OSzS07YkWzA79VtPljAgQTSk='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-skUGhzWtOIa1KPYEwqUO7kIsHAxk9zbiIQ4iaFwIHAI='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="少点一下出品的井井表格助手，支持跨文件查找、合并、拆分与比较。浏览器本机处理，无需安装。">
@@ -553,10 +553,12 @@ const Engine=(()=>{
   const aliases=new Map(['人员','员工姓名','人员姓名','职工姓名','名字'].map(v=>[v,'姓名']));
   for(const v of ['员工编号','职工编号','员工工号','人员编码'])aliases.set(v,'工号');
   for(const v of ['所属部门','部门名称','科室'])aliases.set(v,'部门');
+  const compactName=v=>v.replace(/[\s\u200b]+/g,'');
+  const nameHeader=v=>/^(?:学生|考生|员工|职工|人员)?姓名$/.test(compactName(v));
   function init(sheet){
     const i=sheet.rows.findIndex(row=>{
       const cells=row.v.map(v=>v.trim()).filter(Boolean);
-      return cells.length>=2||cells[0]==='姓名'||aliases.get(cells[0])==='姓名';
+      return cells.length>=2||(cells.length===1&&(nameHeader(cells[0])||aliases.get(cells[0])==='姓名'));
     });
     sheet.head=i<0?0:i;
     sheet.use=!sheet.hidden&&!sheet.issue&&sheet.rows.length>1;
@@ -572,22 +574,38 @@ const Engine=(()=>{
   // Only a vertical merge in an unambiguous name column establishes which
   // rows share a name. Never fill unrelated blanks, scores or money.
   function lookupLayout(s){
+    const namesAtSource=names(s);
+    s={...s,names:s.names.map((v,i)=>v===namesAtSource[i]&&nameHeader(v)?'姓名':v)};
     const col=s.names.indexOf('姓名');
     if(!s.merges?.length||col<0||col!==s.names.lastIndexOf('姓名'))return s;
-    const letter=Sheets.letters(col+1),spans=new Map();
+    const letter=Sheets.letters(col+1),spans=new Map(),groups=[];
     for(const ref of s.merges){
       const m=/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(ref);
       if(m&&m[1]===letter&&m[3]===letter&&+m[4]>+m[2])spans.set(+m[2],+m[4]);
+      if(m&&m[1]!==m[3]&&+m[2]===s.rows[s.head].n&&m[2]===m[4])groups.push(m);
     }
     if(!spans.size)return s;
     const headerEnd=spans.get(s.rows[s.head].n);
     let head=s.head;
     while(headerEnd&&head+1<s.rows.length&&s.rows[head+1].n<=headerEnd)head++;
-    const labels=s.names.slice(),namesAtSource=names(s);
+    const labels=s.names.slice();
     for(let i=s.head+1;i<=head;i++){
       s.rows[i].v.forEach((v,k)=>{
         if(k!==col&&v.trim()&&(s.names[k]??'')===(namesAtSource[k]??''))labels[k]=v.trim();
       });
+    }
+    // Groups often repeat the same question numbers under different subjects.
+    if(groups.length>1&&head>s.head){
+      const letters=Array.from({length:labels.length},(_,k)=>Sheets.letters(k+1));
+      for(const [,left,,right] of groups){
+        const start=letters.indexOf(left),end=letters.indexOf(right),parent=s.names[start];
+        if(!parent||end<start)continue;
+        for(let k=start;k<=end;k++){
+          if(k!==col&&labels[k]&&labels[k]!==parent&&(s.names[k]??'')===(namesAtSource[k]??'')){
+            labels[k]=parent+' · '+labels[k];
+          }
+        }
+      }
     }
     return {...s,head,names:Array.from(labels,v=>v??''),nameColumn:col,nameSpans:spans};
   }
@@ -660,8 +678,13 @@ const Engine=(()=>{
         if(field)check(lookupColumns(sheets).includes(field),'请改用“全部列”查找。');
       }
       const q=word.trim().toLowerCase();
-      const hit=records.filter(({values:v})=>mode==='merge'||(i<0?v:[v[i]]).some(x=>exact?x.trim().toLowerCase()===q:x.toLowerCase().includes(q)));
-      return {head:[...cols,...source],rows:detail(hit),label:mode==='lookup'?'找到 '+hit.length+' 条记录':'已合并 '+records.length+' 行',hits:hit,cols};
+      const nameQuery=/^\p{Script=Han}+$/u.test(compactName(q))?compactName(q):'';
+      const contains=(x,j)=>x.toLowerCase().includes(q)||!!(nameQuery&&cols[j]==='姓名'&&compactName(x).includes(nameQuery));
+      const partial=({values:v})=>i<0?v.some(contains):contains(v[i],i);
+      const same=x=>x.trim().toLowerCase()===q;
+      const hit=lookup?records.filter(exact?({values:v})=>i<0?v.some(same):same(v[i]):partial):records;
+      const partialCount=lookup&&exact&&!hit.length?records.reduce((n,r)=>n+Number(partial(r)),0):0;
+      return {head:[...cols,...source],rows:detail(hit),label:lookup?'找到 '+hit.length+' 条记录':'已合并 '+records.length+' 行',hits:hit,cols,partialCount};
     }
     check(i>=0&&all.every(t=>t.s.names.includes(field)),'每张表都需要有这一列，请先检查工作表。');
     if(mode==='split'){
@@ -731,15 +754,15 @@ const Engine=(()=>{
       const set=new Set(result.hits.map(x=>x.values[j].trim()));
       if(set.size>1||set.has(''))return '币种或单位不同，或有空白，未合计';
     }
-    const person=result.cols.indexOf('姓名'),code=result.cols.indexOf('工号');
+    const person=result.cols.indexOf('姓名'),idField=['工号','学号','考号'].find(c=>result.cols.includes(c)),code=result.cols.indexOf(idField);
     if(person>=0&&code>=0){
       const ids=new Map(),names=new Map();
       for(const {values} of result.hits){
         const p=values[person].trim(),k=values[code].trim();
-        if(!p||!k)return '姓名或工号没填全，未合计。请先补全原表。';
-        if(ids.has(p)&&ids.get(p)!==k)return '有同名员工，未合计。请改用工号查找。';
-        if(names.has(k)&&names.get(k)!==p)return '同一工号对应不同姓名，未合计。请核对原表。';
-        ids.set(p,k);names.set(k,p);
+        if(!p||!k)return '姓名或'+idField+'没填全，未合计。请先补全原表。';
+        if(ids.has(compactName(p))&&ids.get(compactName(p))!==k)return '有同名记录，未合计。请改用'+idField+'查找。';
+        if(names.has(k)&&names.get(k)!==p)return '同一'+idField+'对应不同姓名，未合计。请核对原表。';
+        ids.set(compactName(p),k);names.set(k,p);
       }
     }
     let n=0n;
@@ -917,7 +940,10 @@ function home(){
 }
 $('home').onclick=home;
 
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>openStudio(b.dataset.mode));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  openStudio(b.dataset.mode);
+  if(b.dataset.mode==='lookup')$('files').click();
+});
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>openStudio(b.dataset.demo,true));
 $('sample').onclick=()=>openStudio(mode,true);
 $('pick').onclick=$('more').onclick=()=>{if(!busy)$('files').click()};
@@ -958,8 +984,9 @@ async function load(files){
       }
     }
     sheets=next;status();
-    $('settings').hidden=!sheets.some(s=>s.issue||s.hidden||!s.use||s.skipped||s.hiddenRows||s.hiddenCols?.size);
+    $('settings').hidden=sheets.some(s=>s.use)&&!sheets.some(s=>s.issue||s.hidden||(!s.use&&s.rows.length)||s.skipped||s.hiddenRows||s.hiddenCols?.size);
     render();
+    if(mode==='lookup'&&$('settings').hidden)$('word')?.focus();
   }catch(e){
     if(version===stamp)status((file?file.name+'：':'')+(e.message&&/[\u3400-\u9fff]/.test(e.message)?e.message:'读取失败，请在 WPS 中另存为 .xlsx 后再试。')+' 这次选择的文件都没有加入。');
   }finally{if(stamp===version)busy=false}
@@ -1016,7 +1043,10 @@ function describeSheets(){
     scope.slice(0,2).join('、')+(scope.length>2?' 等 '+scope.length+' 张表':'');
   const canSelect=sheets.some(s=>!s.hidden&&!s.issue&&s.rows.length>1);
   if(!canSelect){$('count').textContent='这些表暂时不能用';$('scope').textContent=$('settings').hidden?'点“检查工作表”查看原因。':'请按下面的提示处理，或点“添加表格”换一份。';return}
-  if(active.length<sheets.length)$('scope').append((active.length?'。另有 '+(sheets.length-active.length)+' 张表未参与处理。':'')+($('settings').hidden?'点“检查工作表”查看原因或重新勾选。':'请查看下方各张表的说明，勾选需要的表。'));
+  const inactive=sheets.filter(s=>!s.use);
+  if(active.length&&inactive.length&&inactive.every(s=>!s.rows.length&&!s.hidden&&!s.issue)){
+    $('scope').append('。已跳过 '+inactive.length+' 张空白工作表。');
+  }else if(inactive.length)$('scope').append((active.length?'。另有 '+inactive.length+' 张表未参与处理。':'')+($('settings').hidden?'点“检查工作表”查看原因或重新勾选。':'请查看下方各张表的说明，勾选需要的表。'));
   if(mode==='compare'&&active.length===1)$('scope').append('　还差一张表，请添加或勾选另一张表。');
   if(mode==='compare'&&active.length>2)$('scope').append('　请只勾选旧表和新表。');
   if(active.some(s=>s.hiddenRows))$('scope').append('　含隐藏行，将一并处理。');
@@ -1133,7 +1163,7 @@ function run(){
     $('fine').append('导出为新表，常见金额列中的标准金额按数值保存，其他内容保留为文字，不保留格式和公式。');
     if(result.hits?.length){
       const measures=result.cols.filter(c=>/金额|工资|奖金|收入|支出|费用|货款|余额|应付|实付|销售额/.test(c));
-      const pick=select('选一列合计',[['','不合计'],...result.cols.filter(c=>!/(编号|工号|编码|单号|代码|电话|账号|年份|年度)$/.test(c)).map(c=>[c,c])],measures.length===1?measures[0]:'');
+      const pick=select('选一列合计',[['','不合计'],...result.cols.filter(c=>!/(编号|工号|学号|考号|编码|单号|代码|电话|账号|年份|年度)$/.test(c)).map(c=>[c,c])],measures.length===1?measures[0]:'');
       const value=el('strong');
       pick.onchange=()=>{
         value.textContent=Engine.sum(result,pick.value);
@@ -1183,9 +1213,10 @@ function draw(){
   if(result.rows.length)$('grid').replaceChildren(table);
   else if(mode==='lookup'){
     const exact=$('exact'),field=$('field');
-    $('summary').textContent='没找到“'+$('word').value.trim().slice(0,40)+'”';
-    $('grid').replaceChildren(el('p',exact.checked?'目前只找内容完全相同的单元格。':field.value?'试试在所有列里查找。':'请检查输入的内容，或换个更短的关键词。'));
-    if(exact.checked)$('grid').append(button('查找包含这些字的记录',()=>{exact.checked=false;run()},'ghost'));
+    const query='“'+$('word').value.trim().slice(0,40)+'”';
+    $('summary').textContent=result.partialCount?'有 '+result.partialCount+' 条记录包含'+query:'没找到'+query;
+    $('grid').replaceChildren(el('p',result.partialCount?'当前只查完全匹配的内容。':field.value?'试试在所有列里查找。':'请检查输入的内容，或换个更短的关键词。'));
+    if(result.partialCount)$('grid').append(button('查看这 '+result.partialCount+' 条记录',()=>{exact.checked=false;run()},'primary'));
     if(field.value)$('grid').append(button('查全部列',()=>{field.value='';field.onchange();run()},'ghost'));
   }
   $('grid').scrollTop=0;

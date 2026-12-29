@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-jy0jWAgOx24wZXlmKHsx/XFR0McQifzlTZa5c6E5zWI='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-QtN/aOAvVNC3JFNG5vlWJIUPD3QGck8qIComalrU7u0='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="少点一下出品的井井表格助手，支持跨文件查找、合并、拆分与比较。浏览器本机处理，无需安装。">
@@ -291,7 +291,7 @@ body:has(#trialFeedback[open]){overflow:hidden}
 <h1 id="title"></h1><p id="guide"></p>
 <button id="pick" class="primary big">选择表格</button>
 <button id="sample" class="ghost big">用示例试试</button>
-<p class="minor">支持 .xlsx、.csv，可多选或拖入 · 每份最多 8 MB</p>
+<p class="minor">支持 .xlsx、.csv，每份最多 8 MB。若是 .et 或 .xls，请用 WPS 另存为 .xlsx。</p>
 </section>
 <div id="status" role="status" aria-live="polite"></div>
 <div id="work" hidden>
@@ -554,7 +554,10 @@ const Engine=(()=>{
   for(const v of ['员工编号','职工编号','员工工号','人员编码'])aliases.set(v,'工号');
   for(const v of ['所属部门','部门名称','科室'])aliases.set(v,'部门');
   function init(sheet){
-    const i=sheet.rows.findIndex(row=>row.v.filter(v=>v.trim()).length>=2);
+    const i=sheet.rows.findIndex(row=>{
+      const cells=row.v.map(v=>v.trim()).filter(Boolean);
+      return cells.length>=2||cells[0]==='姓名'||aliases.get(cells[0])==='姓名';
+    });
     sheet.head=i<0?0:i;
     sheet.use=!sheet.hidden&&!sheet.issue&&sheet.rows.length>1;
     sheet.names=names(sheet);
@@ -565,6 +568,27 @@ const Engine=(()=>{
   }
   function columns(sheets){
     return [...new Set(sheets.filter(s=>s.use).flatMap(s=>s.names).filter(Boolean))];
+  }
+  // A lookup can keep every physical column without asking the user to repair
+  // the workbook. Other operations must still validate the original names.
+  function lookupSheet(s){
+    if(!s.use)return s;
+    const width=s.rows.reduce((n,r,i)=>i>s.head?Math.max(n,r.v.length):n,s.names.length);
+    const used=new Set(s.names),seen=new Set();
+    const labels=Array.from({length:width},(_,i)=>{
+      const name=s.names[i]||'';
+      if(name&&!seen.has(name)){seen.add(name);return name}
+      const letter=Sheets.letters(i+1);
+      let label=name?name+'（'+letter+'列）':letter+'列';
+      while(used.has(label))label+='（临时）';
+      used.add(label);
+      return label;
+    });
+    return {...s,names:labels};
+  }
+  function lookupColumns(sheets){
+    const active=sheets.filter(s=>s.use);
+    return columns(active).filter(c=>active.every(s=>s.names.indexOf(c)>=0&&s.names.indexOf(c)===s.names.lastIndexOf(c)));
   }
   function flatten(sheets){
     const cols=columns(sheets),all=[];
@@ -592,7 +616,7 @@ const Engine=(()=>{
     return {cols,all};
   }
   function run(sheets,mode,field,word,exact,{second='',include=null}={}){
-    const {cols,all}=flatten(sheets);
+    const {cols,all}=flatten(mode==='lookup'?sheets.map(lookupSheet):sheets);
     const i=cols.indexOf(field);
     const records=all.flatMap(t=>t.records);
     const source=['来源文件','来源工作表','原始行号'].map(n=>{while(cols.includes(n))n='原'+n;return n});
@@ -600,7 +624,7 @@ const Engine=(()=>{
     if(mode==='lookup'||mode==='merge'){
       if(mode==='lookup'){
         check(word.trim(),field?'请输入'+field+'。':'请输入要查的内容。');
-        if(i>=0)check(all.every(t=>t.s.names.includes(field)),'有表缺少「'+field+'」，请核对列名或改为全部列。');
+        if(field)check(lookupColumns(sheets).includes(field),'请改用“全部列”查找。');
       }
       const q=word.trim().toLowerCase();
       const hit=records.filter(({values:v})=>mode==='merge'||(i<0?v:[v[i]]).some(x=>exact?x.trim().toLowerCase()===q:x.toLowerCase().includes(q)));
@@ -730,7 +754,7 @@ const Engine=(()=>{
       return init({file:year+'年工资表.xlsx',name:'工资明细',rows});
     });
   }
-  return {init,names,columns,run,sum,byYear,demo};
+  return {init,names,columns,lookupColumns,run,sum,byYear,demo};
 })();
 ;
 'use strict';
@@ -756,7 +780,7 @@ function select(title,opts,current){
   return node;
 }
 const modes={
-  lookup:['跨表查找','从多份表里找人、查账','一次查遍多份表格','选择不同年份的明细表，按姓名、编号或关键词查找。','查找'],
+  lookup:['跨表查找','从表格里找人、查账','查姓名、工号或关键词','选一份或多份表格，输入要找的内容，再点“查找”。','查找'],
   merge:['合并表格','把每月明细接成一张表','把多份表格合成一份','列名相同就会排在一起，缺少的内容留空。每行都会标明出处。','预览合并'],
   split:['按列拆分','选好要发的列，分组下载','一张表，按部门分成多份','选部门、门店或其他分组列，勾选要发的内容。可以只下载其中一份。','预览拆分'],
   compare:['两表找不同','核对新增、删除和修改','看看两张表哪里变了','先加旧表，再加新表。工号有重复时，可用工号和月份一起核对。','开始比较']
@@ -1004,7 +1028,8 @@ function splitOptions(active,cols,submit){
 }
 function controls(){
   describeSheets();
-  const active=sheets.filter(s=>s.use),cols=Engine.columns(sheets);
+  const active=sheets.filter(s=>s.use),cols=mode==='lookup'?Engine.lookupColumns(sheets):Engine.columns(sheets);
+  const lastWord=$('word')?.value,lastExact=$('exact')?.checked;
   const c=$('controls');c.replaceChildren();c.hidden=!active.length;if(!active.length)return;
   const opts=cols.map(n=>[n,n]);
   const submit=button(modes[mode][4],run,'primary');submit.id='run';submit.disabled=!active.length;
@@ -1014,6 +1039,7 @@ function controls(){
     const guess=(mode==='split'?['部门','门店','客户','供应商']:lookup?['姓名']:['工号','订单号','单据号','编号']).find(x=>cols.includes(x));
     const previous=chosenFields.get(mode);
     const field=select('选择列',opts,previous?.field??guess??(lookup?'':cols[0]));field.id='field';
+    if(lookup&&field.selectedIndex<0)field.value='';
     const remember=()=>chosenFields.set(mode,{field:field.value,second:$('second')?.value});
     field.onchange=()=>{remember();invalidate()};
     if(previous&&!cols.includes(previous.field)&&!lookup){
@@ -1048,11 +1074,11 @@ function controls(){
     }
     if(mode==='split'){remember();c.append(splitOptions(active,cols,submit))}
     if(lookup){
-      const word=el('input');word.type='search';const hint=()=>{word.placeholder=field.value?'输入'+field.value:'输入要查的内容';word.setAttribute('aria-label',word.placeholder)};
-      hint();field.onchange=()=>{hint();invalidate()};word.id='word';word.autocomplete='off';word.spellcheck=false;
-      if(demo)word.value=selectedPerson;
+      const word=el('input');word.type='search';const hint=()=>{word.placeholder=field.value?'输入'+field.value:'输入姓名、工号或关键词';word.setAttribute('aria-label',word.placeholder)};
+      hint();field.onchange=()=>{remember();hint();invalidate()};word.id='word';word.autocomplete='off';word.spellcheck=false;
+      word.value=lastWord??(demo?selectedPerson:'');
       word.oninput=invalidate;word.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)run()};
-      const exact=el('input');exact.type='checkbox';exact.checked=true;exact.id='exact';exact.onchange=invalidate;
+      const exact=el('input');exact.type='checkbox';exact.checked=lastExact??true;exact.id='exact';exact.onchange=invalidate;
       const lab=el('label');lab.append(exact,' 完全匹配');c.append(word,lab);
     }
   }
@@ -1246,7 +1272,8 @@ function showHit(index){
     const pos=hit.position;
     const start=Math.max(s.head+1,pos-12);
     const rows=s.rows.slice(start,pos+13).map(({n,v},i)=>[start+i,n,v]);
-    pane(title,s.file+' · '+s.name+' · 第 '+hit.src[2]+' 行',s.rows[s.head].v,rows,pos,changed);
+    const header=s.names.map((_,i)=>s.rows[s.head].v[i]??'');
+    pane(title,s.file+' · '+s.name+' · 第 '+hit.src[2]+' 行',header,rows,pos,changed);
   }
   if(result.pairs){
     const [left,right]=hits[index],r=result.rows[index];

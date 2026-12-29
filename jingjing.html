@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-QtN/aOAvVNC3JFNG5vlWJIUPD3QGck8qIComalrU7u0='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src data:; worker-src 'none'; script-src 'sha256-8ZoxemVpooZdvWXKiN2OSzS07YkWzA79VtPljAgQTSk='; style-src 'sha256-d05hbI9KjvmT/w48nIib6ziLSK89Z/ejj7SFtcA8JP0='">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="少点一下出品的井井表格助手，支持跨文件查找、合并、拆分与比较。浏览器本机处理，无需安装。">
@@ -569,10 +569,33 @@ const Engine=(()=>{
   function columns(sheets){
     return [...new Set(sheets.filter(s=>s.use).flatMap(s=>s.names).filter(Boolean))];
   }
+  // Only a vertical merge in an unambiguous name column establishes which
+  // rows share a name. Never fill unrelated blanks, scores or money.
+  function lookupLayout(s){
+    const col=s.names.indexOf('姓名');
+    if(!s.merges?.length||col<0||col!==s.names.lastIndexOf('姓名'))return s;
+    const letter=Sheets.letters(col+1),spans=new Map();
+    for(const ref of s.merges){
+      const m=/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(ref);
+      if(m&&m[1]===letter&&m[3]===letter&&+m[4]>+m[2])spans.set(+m[2],+m[4]);
+    }
+    if(!spans.size)return s;
+    const headerEnd=spans.get(s.rows[s.head].n);
+    let head=s.head;
+    while(headerEnd&&head+1<s.rows.length&&s.rows[head+1].n<=headerEnd)head++;
+    const labels=s.names.slice(),namesAtSource=names(s);
+    for(let i=s.head+1;i<=head;i++){
+      s.rows[i].v.forEach((v,k)=>{
+        if(k!==col&&v.trim()&&(s.names[k]??'')===(namesAtSource[k]??''))labels[k]=v.trim();
+      });
+    }
+    return {...s,head,names:Array.from(labels,v=>v??''),nameColumn:col,nameSpans:spans};
+  }
   // A lookup can keep every physical column without asking the user to repair
   // the workbook. Other operations must still validate the original names.
   function lookupSheet(s){
     if(!s.use)return s;
+    s=lookupLayout(s);
     const width=s.rows.reduce((n,r,i)=>i>s.head?Math.max(n,r.v.length):n,s.names.length);
     const used=new Set(s.names),seen=new Set();
     const labels=Array.from({length:width},(_,i)=>{
@@ -587,10 +610,10 @@ const Engine=(()=>{
     return {...s,names:labels};
   }
   function lookupColumns(sheets){
-    const active=sheets.filter(s=>s.use);
+    const active=sheets.filter(s=>s.use).map(lookupLayout);
     return columns(active).filter(c=>active.every(s=>s.names.indexOf(c)>=0&&s.names.indexOf(c)===s.names.lastIndexOf(c)));
   }
-  function flatten(sheets){
+  function flatten(sheets,lookup){
     const cols=columns(sheets),all=[];
     check(cols.length<=100,'合并后超过 100 列，请减少文件或统一列名。');
     for(const s of sheets.filter(s=>s.use)){
@@ -599,15 +622,24 @@ const Engine=(()=>{
       check(s.names.every(n=>n.trim())&&new Set(s.names).size===s.names.length,label+'列名为空或重复，请在「检查工作表」中修改。');
       const h=s.rows[s.head];
       check(h&&s.head<s.rows.length-1,label+'请点“检查工作表”，选择写着姓名、工号等列名的那一行。');
-      for(const ref of s.merges||[]){
+      for(const ref of lookup?[]:s.merges||[]){
         const end=Number(ref.match(/(\d+)$/)?.[1]);
         const begin=Number(ref.match(/^[A-Z]+(\d+)/)?.[1]);
         check(end<h.n||(s.skipped&&begin>s.rows[s.rows.length-1].n),label+'表头或明细有合并单元格，请先在副本拆开。');
       }
       const offsets=cols.map(c=>s.names.indexOf(c));
+      const nameIndex=s.nameSpans?offsets.indexOf(s.nameColumn):-1;
+      let sharedName='',through=0;
       const records=s.rows.slice(s.head+1).map(({v,n},index)=>{
         check(v.length<=s.names.length,label+'第 '+n+' 行比表头多出数据，请核对列名行。');
-        return {sheet:s,position:s.head+1+index,values:offsets.map(i=>v[i]??''),src:[s.file,s.name,String(n)]};
+        const values=offsets.map(i=>v[i]??'');
+        if(s.nameSpans){
+          const value=v[s.nameColumn];
+          if(value){
+            sharedName=value;through=s.nameSpans.get(n)||n;
+          }else if(n<=through)values[nameIndex]=sharedName;
+        }
+        return {sheet:s,position:s.head+1+index,values,src:[s.file,s.name,String(n)]};
       });
       all.push({s,records});
     }
@@ -616,7 +648,8 @@ const Engine=(()=>{
     return {cols,all};
   }
   function run(sheets,mode,field,word,exact,{second='',include=null}={}){
-    const {cols,all}=flatten(mode==='lookup'?sheets.map(lookupSheet):sheets);
+    const lookup=mode==='lookup';
+    const {cols,all}=flatten(lookup?sheets.map(lookupSheet):sheets,lookup);
     const i=cols.indexOf(field);
     const records=all.flatMap(t=>t.records);
     const source=['来源文件','来源工作表','原始行号'].map(n=>{while(cols.includes(n))n='原'+n;return n});
@@ -1094,6 +1127,9 @@ function run(){
     $('export').querySelector('span').textContent=result.entries?'下载压缩包':'导出 Excel';
     $('inspect').hidden=$('export').hidden=$('fine').hidden=!result.rows.length;
     $('fine').textContent=result.entries?'每份表导出 '+result.cols.length+' 列。'+(result.cols.includes($('field').value)?'':'分组列未导出，文件名仅保留序号。')+'压缩包包含所有分组，发给单个部门请点“单独下载”。':'';
+    if(mode==='lookup'&&result.hits.some(hit=>hit.sheet.nameSpans?.has(hit.sheet.rows[hit.position].n))){
+      $('fine').append('同一个姓名合并了多行，结果按原表行号分别列出。');
+    }
     $('fine').append('导出为新表，常见金额列中的标准金额按数值保存，其他内容保留为文字，不保留格式和公式。');
     if(result.hits?.length){
       const measures=result.cols.filter(c=>/金额|工资|奖金|收入|支出|费用|货款|余额|应付|实付|销售额/.test(c));
